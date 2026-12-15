@@ -31,6 +31,17 @@ import java.io.File
     var seek by remember{mutableStateOf<Double?>(null)}
     Text(m.title,style=MaterialTheme.typography.headlineMedium)
     Text(m.optString("desc"))
+    val canonical=mediaLink(url)
+    val pdf=url.substringBefore('?').substringBefore('#').endsWith(".pdf",true)
+    val ephemeral=remember{File(s.app.cacheDir,m.id+"-view.pdf")}
+    var temp by remember{mutableStateOf(false)}
+    if(pdf && !bundled && !ready){
+        LaunchedEffect(url){
+            runCatching {withContext(Dispatchers.IO){remotePdf(url,ephemeral)}}.onSuccess{temp=true}
+              .onFailure{if(it !is CancellationException)s.notice="PDF недоступен. Проверь источник."}
+        }
+        DisposableEffect(Unit){onDispose{ephemeral.delete()}}
+    }
     if(file.extension=="mp4") {
         val player=remember{ExoPlayer.Builder(s.app).build().apply{
             setMediaItem(MediaItem.fromUri(if(ready)file.toURI().toString() else if(bundled)"asset:///"+url.drop(1) else url))
@@ -49,13 +60,13 @@ import java.io.File
         }}
         DisposableEffect(player){onDispose{pos=player.currentPosition.coerceAtLeast(0)/1000.0;sync();player.release()}}
         Strip { listOf(.75f,1f,1.25f,1.5f,2f,2.5f).forEach{v->Option("×"+v){player.setPlaybackSpeed(v)}} }
-    } else if(url.substringBefore('?').endsWith(".pdf") && (ready||bundled)){
+    } else if(pdf && (ready||bundled||temp)){
         var image by remember{mutableStateOf<Bitmap?>(null)}
         var count by remember{mutableIntStateOf(1)}
         LaunchedEffect(seek){ seek?.let{pos=it;seek=null} }
         LaunchedEffect(pos){
             runCatching{withContext(Dispatchers.IO){
-                val src=if(ready)file else File(s.app.cacheDir,m.id+".pdf").also{f->
+                val src=if(ready)file else if(temp)ephemeral else File(s.app.cacheDir,m.id+".pdf").also{f->
                     s.app.assets.open(url.drop(1)).use{input->f.outputStream().use{input.copyTo(it)}}
                 }
                 PdfRenderer(ParcelFileDescriptor.open(src,ParcelFileDescriptor.MODE_READ_ONLY)).use { doc->
@@ -72,6 +83,8 @@ import java.io.File
         }
         image?.let{ Image(it.asImageBitmap(),"Страница",Modifier.fillMaxWidth()) }
         Strip { Option("Назад"){if(pos>1)pos--};Text("${pos.toInt()} / $count");Option("Дальше"){if(pos<count)pos++} }
+    } else if(canonical!=null && !pdf && !canonical.substringBefore('?').endsWith(".mp4",true)) {
+        key(seek){Embedded(canonical,seek?:pos){v->if(kotlin.math.abs(pos-v)>0.25){pos=v;sync()}}}
     }
     Strip {
         if(safe(url)) Option("Перейти к источнику"){openUrl(s,url)}

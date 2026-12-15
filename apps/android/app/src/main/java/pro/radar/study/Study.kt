@@ -23,7 +23,7 @@ fun safe(url:String)=runCatching {
 fun Context.catalog()=Obj(assets.open("learning.json").bufferedReader().use{it.readText()})
 fun Context.saved(row:Obj):File {
     require(validId(row.id))
-    return File(filesDir,row.id+"."+if(row.getString("url").substringBefore('?').endsWith(".mp4"))"mp4" else "pdf")
+    return File(filesDir,row.id+"."+if(row.getString("url").substringBefore('?').substringBefore('#').endsWith(".mp4",true))"mp4" else "pdf")
 }
 class Study(val app:Context,val db:Obj,initial:Obj,scope:CoroutineScope){
     val items=db.rows("items")

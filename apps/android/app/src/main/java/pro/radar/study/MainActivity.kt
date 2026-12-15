@@ -181,6 +181,9 @@ fun openUrl(s:Study,url:String){
             Text("Библиотека",style=MaterialTheme.typography.displaySmall)
             Text("${found.size} из ${s.items.size} материалов",style=MaterialTheme.typography.bodyMedium)
             Field(s.query,"Тема или название"){s.query=it}
+            if(s.query.startsWith("https://"))Option("Открыть в читалке или плеере"){
+                personal(s.query.trim())?.let{s.open(it)}?:run{s.notice="Нужна ссылка на видео или PDF"}
+            }
             Strip { listOf("Все","Трек","Офлайн","Олимпиады","Без VPN").forEach{v->FilterChip(filter==v,{filter=v},{Text(v)})} }
             Strip { Option("Все предметы"){s.sub=""}
                 s.subjects.forEach{sub-> FilterChip(s.sub==sub.id,{s.sub=sub.id},{Text(sub.getString("short"))})} }
