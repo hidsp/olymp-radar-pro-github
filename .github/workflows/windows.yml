@@ -25,6 +25,8 @@ jobs:
         run: |
           npm ci
           npm run export:learning
+          npx tsc -p apps/desktop
+          if ($LASTEXITCODE -ne 0) { throw "Desktop TypeScript errors" }
           node apps/desktop/prepare.mjs
           node --import tsx apps/desktop/sample.ts
           [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/apps/desktop/dist","$PWD/apps/desktop/assets.zip")

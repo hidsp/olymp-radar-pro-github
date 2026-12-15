@@ -1,3 +1,4 @@
+import { shareBase } from './Share';
 import { Group } from './Group';
 import { useState } from 'react';
 import { snapshot, save, decode, useProfile, setPlan } from '../lib/profile';
@@ -129,7 +130,7 @@ export function Exchange() {
             onClick={() =>
               execute(async () => {
                 if (plan)
-                  setLink(location.origin + location.pathname + '#/track?room=' + (await seal(plan, password)));
+                  setLink(shareBase() + '#/track?room=' + (await seal(plan, password)));
               })
             }
           >

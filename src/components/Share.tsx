@@ -55,13 +55,18 @@ export function addList(name: string, ids: string[]) {
     },
   });
 }
+export function shareBase() {
+  return location.hostname === 'study.olympradar.test'
+    ? 'https://olymp-radar-pro.surge.sh/'
+    : location.origin + location.pathname;
+}
 export function Share({ data }: { data: Payload }) {
   const [url, setUrl] = useState(''),
     [qr, setQr] = useState(''),
     [message, setMessage] = useState('');
   async function create() {
     try {
-      const link = location.origin + location.pathname + '#/track?share=' + (await encodeShare(data));
+      const link = shareBase() + '#/track?share=' + (await encodeShare(data));
       if (link.length > 30000) throw Error();
       setUrl(link);
       setMessage('');
@@ -101,10 +106,11 @@ export function Share({ data }: { data: Payload }) {
     </>
   );
 }
-export function SharedImport() {
-  const token = new URLSearchParams(location.hash.split('?')[1]).get('share');
+export function SharedImport({ paste = false }: { paste?: boolean } = {}) {
+  const [address, setAddress] = useState('');
+  const token = new URLSearchParams((paste ? address : location.hash).split('?')[1]).get('share');
   const [error, setError] = useState('');
-  if (!token) return null;
+  if (!token && !paste) return null;
   async function apply() {
     try {
       const data = await parseShare(token!);
@@ -112,7 +118,8 @@ export function SharedImport() {
       if (!confirm('Импортировать «' + label + '»?')) return;
       if (data.kind === 'plan') setPlan({ ...data.plan, start: day(), completed: [] });
       else addList(data.name, data.ids);
-      history.replaceState(null, '', '#/track');
+      if (paste) setAddress('');
+      else history.replaceState(null, '', '#/track');
       setError('Импортировано');
     } catch {
       setError('Повреждённая или слишком большая ссылка.');
@@ -120,7 +127,11 @@ export function SharedImport() {
   }
   return (
     <div className="study-tools">
-      <button className="btn btn-primary" onClick={apply}>
+      {paste && (
+        <input aria-label="Ссылка на план или подборку" placeholder="Вставь ссылку"
+          value={address} maxLength={31000} onChange={(e) => setAddress(e.target.value)} />
+      )}
+      <button className="btn btn-primary" disabled={!token} onClick={apply}>
         Импортировать по ссылке
       </button>
       {error}

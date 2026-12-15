@@ -1,10 +1,16 @@
 #!/bin/bash
 set -euxo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 adb start-server
 ls -l /dev/kvm
 emulator -accel-check
-echo no | avdmanager create avd --force --name radar --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
+echo no | avdmanager create avd --force --name radar --package 'system-images;android-35;google_apis;x86_64' --device pixel_6 --path "$ANDROID_AVD_HOME/radar.avd"
+test -f "$ANDROID_AVD_HOME/radar.avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s/radar.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/radar.ini"
+emulator -list-avds
 "$ANDROID_HOME/emulator/emulator" -avd radar -no-window -gpu swiftshader -no-metrics -cores 2 -memory 2048 -noaudio -no-snapshot -no-boot-anim -camera-back none > /tmp/avd.log 2>&1 &
 pid=$!
 trap 'tail -40 /tmp/avd.log; timeout 8 adb logcat -b crash -d > crash.log || true; tail -30 crash.log; timeout 5 adb emu kill || true' EXIT

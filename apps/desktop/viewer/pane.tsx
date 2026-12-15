@@ -13,7 +13,7 @@ import { TutorSettings } from '../../../src/components/Tutor';
 import { LocalModel } from '../../../src/components/LocalModel';
 import { PlanPage } from '../../../src/pages/PlanPage';
 import { resource } from '../../../src/lib/media';
-import { Share } from '../../../src/components/Share';
+import { Share, SharedImport } from '../../../src/components/Share';
 import type { Material, AiSettings } from '../../../src/types';
 import '@fontsource-variable/golos-text';
 import '../../../src/styles.css';
@@ -118,6 +118,7 @@ function Pane(){
       {page==='season'&&<><h1>Календарь</h1><Season items={CATALOG} open={open}/><Compare open={open}/></>}
       {page==='library'&&<Library open={choose}/>}
       {page==='profile'&&<><h1>Мой прогресс</h1><Dashboard open={open}/><LocalModel ai={ai} set={setAi}/>
+        <SharedImport paste />
         <Share data={{kind:'list',name:'Мой трек',ids:Object.keys(p.track).slice(0,200)}}/></>}
     </Suspense>
   </TutorSettings.Provider>;
