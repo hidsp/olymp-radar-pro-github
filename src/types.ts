@@ -38,6 +38,8 @@ export type LevelId = 'start' | 'basic' | 'advanced' | 'final' | 'international'
 export type AccessId = 'free' | 'selective' | 'mixed' | 'paid';
 
 export interface Material {
+  license?: string;
+  download?: boolean;
   id: string;
   title: string;
   org: string;

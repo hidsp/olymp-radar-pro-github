@@ -1,3 +1,4 @@
+import {useLibrary} from '../lib/downloads';
 import { ExternalLink, Star } from 'lucide-react';
 import type { Material } from '../types';
 import { ACCESS_BY_ID, FORMAT_BY_ID, LEVEL_BY_ID } from '../data/taxonomy';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function MaterialCard({ material, tracked, onOpen, onToggleTrack }: Props) {
+  const offline=useLibrary().some(f=>f.id===material.id&&f.url===material.url);
   const format = FORMAT_BY_ID[material.formats[0]];
   const level = LEVEL_BY_ID[material.level];
   const access = ACCESS_BY_ID[material.access ?? 'free'];
@@ -38,6 +40,7 @@ export function MaterialCard({ material, tracked, onOpen, onToggleTrack }: Props
       <p className="card-desc">{material.desc}</p>
 
       <div className="card-tags">
+<span>{offline?"Офлайн":material.download?"Можно скачать":"Нужна сеть"}</span>
         {material.tags.slice(0, 3).map((tag) => (
           <span key={tag}>{tag}</span>
         ))}

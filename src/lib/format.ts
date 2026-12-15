@@ -14,6 +14,7 @@ export function formatDate(iso: string): string {
 }
 
 export function hostOf(url: string): string {
+  if(url.startsWith('/lessons/')) return 'Учебная библиотека';
   try {
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {

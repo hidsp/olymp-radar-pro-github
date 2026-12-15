@@ -31,7 +31,7 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
 
   const generateLocal = () => {
     const next = buildPlan({ subject, grade, level, weeks, hours }, CATALOG);
-    onSetPlan(next);
+    onSetPlan({...next,goal});
     setAiError('');
   };
 
@@ -40,8 +40,8 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
     setAiError('');
     try {
       onSetPlan(await askPlan(ai, { subject, grade, level, weeks, hours, goal }, CATALOG));
-    } catch (error) {
-      setAiError(error instanceof Error ? error.message : 'Не удалось получить ответ от модели.');
+    } catch {
+      generateLocal();setAiError('Модель недоступна. Собран локальный маршрут.');
     } finally {
       setAiBusy(false);
     }
@@ -52,8 +52,7 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
       <div className="page-head">
         <h1>Персональный план подготовки</h1>
         <p>
-          План собирается офлайн из тем предмета и материалов базы. Бесплатная модель уже подключена, без ключа и VPN, но при высокой нагрузке
-          возможны лимиты запросов. Свою модель можно указать в настройках.
+          План собирается офлайн из тем предмета и материалов базы. Внешняя модель подключается по желанию. Свою модель можно указать в настройках.
         </p>
       </div>
 
@@ -212,7 +211,7 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
             </label>
             <label className="field">
               <span>Адрес API (OpenAI-совместимый)</span>
-              <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, baseUrl: event.target.value })} placeholder="https://…/v1" />
+              <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, apiKey:"", baseUrl: event.target.value })} placeholder="https://…/v1" />
             </label>
             <div className="field-row">
               <label className="field">
@@ -222,7 +221,7 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
               <label className="field">
                 <span>Ключ</span>
                 <input
-                  type="password"
+                  type="password" autoComplete="off"
                   value={ai.apiKey}
                   onChange={(event) => onSetAi({ ...ai, apiKey: event.target.value })}
                   placeholder="если требуется"

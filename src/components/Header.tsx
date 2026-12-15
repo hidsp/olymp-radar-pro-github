@@ -13,7 +13,7 @@ const NAV: { id: Page; label: string }[] = [
   { id: 'about', label: 'О проекте' },
 ];
 
-const CHECKED_AT = META.checkedAt.split('-').reverse().join('.');
+
 
 interface Props {
   page: Page;
@@ -64,7 +64,7 @@ export function Header({ page, theme, trackCount, onNavigate, onToggleTheme }: P
           <span className="masthead-item">Из РФ без VPN</span>
           <span className="masthead-item">Без регистрации</span>
           <span className="masthead-right">
-            {CATALOG.length} материалов · проверено {CHECKED_AT}
+            {CATALOG.length} материалов · проверено {META.checkedAt.split('-').reverse().join('.')}
           </span>
         </div>
       </div>

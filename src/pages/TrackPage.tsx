@@ -1,3 +1,6 @@
+import { Library } from '../components/Library';
+import type {Material} from '../types';
+import { Backup } from '../components/Backup';
 import { Trash2 } from 'lucide-react';
 import { BY_ID } from '../data/catalog';
 import { plural } from '../lib/format';
@@ -6,6 +9,7 @@ import type { TrackMap } from '../App';
 import type { TrackItem } from '../types';
 
 interface Props {
+  onLesson:(m:Material)=>void;
   track: TrackMap;
   onOpenMaterial: (id: string) => void;
   onToggleTrack: (id: string) => void;
@@ -20,31 +24,13 @@ const STATUSES: { id: TrackItem['status']; label: string }[] = [
   { id: 'done', label: 'Пройдено' },
 ];
 
-export function TrackPage({ track, onOpenMaterial, onToggleTrack, onSetStatus, onSetNote, onNavigate }: Props) {
+export function TrackPage({ onLesson, track, onOpenMaterial, onToggleTrack, onSetStatus, onSetNote, onNavigate }: Props) {
   const items = Object.values(track)
     .map((item) => ({ item, material: BY_ID.get(item.id) }))
     .filter((entry): entry is { item: TrackItem; material: NonNullable<ReturnType<typeof BY_ID.get>> } => Boolean(entry.material));
 
   const done = items.filter((entry) => entry.item.status === 'done').length;
   const progress = items.length ? Math.round((done / items.length) * 100) : 0;
-
-  const exportTrack = () => {
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), items: Object.values(track) }, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `olymp-radar-track-${new Date().toISOString().slice(0, 10)}.json`;
-    // Без вставки в DOM и без задержки Firefox и Safari отменяют скачивание.
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    window.setTimeout(() => {
-      link.remove();
-      URL.revokeObjectURL(url);
-    }, 1000);
-  };
 
   return (
     <div className="container">
@@ -57,7 +43,9 @@ export function TrackPage({ track, onOpenMaterial, onToggleTrack, onSetStatus, o
         </p>
       </div>
 
-      {items.length > 0 && (
+      <Library open={onLesson}/>
+<Backup/>
+{items.length > 0 && (
         <div className="track-progress">
           <div
             className="progress-bar"
@@ -71,9 +59,6 @@ export function TrackPage({ track, onOpenMaterial, onToggleTrack, onSetStatus, o
           </div>
           <div className="progress-caption">
             <span>{progress}% пройдено</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={exportTrack}>
-              Экспорт JSON
-            </button>
           </div>
         </div>
       )}

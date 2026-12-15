@@ -1,3 +1,7 @@
+import { lazy, Suspense } from 'react';
+import { resource } from '../lib/media';
+import { ACCESS_BY_ID } from '../data/taxonomy';
+const Reader = lazy(() => import('./Reader'));
 import { ArrowUpRight, Check, Copy, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Material, TrackItem } from '../types';
@@ -26,6 +30,7 @@ export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSet
   const [copied, copy] = useCopy();
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
+  const personal = material.id.startsWith('personal-');
   const subject = SUBJECT_BY_ID[material.subject];
   const level = LEVEL_BY_ID[material.level];
 
@@ -79,7 +84,7 @@ export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSet
     <>
       <div className={`overlay${closing ? ' is-closing' : ''}`} onClick={close} aria-hidden="true" />
       <aside
-        className={`drawer${closing ? ' is-closing' : ''}`}
+        className={`drawer${resource(material.url) ? ' is-reader' : ''}${closing ? ' is-closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="material-title"
@@ -95,97 +100,125 @@ export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSet
         <div className="drawer-body">
           <h2 id="material-title">{material.title}</h2>
           <p className="drawer-org">
-            {material.org} · <a href={material.url} target="_blank" rel="noopener noreferrer">{hostOf(material.url)}</a>
+            {material.org} ·{' '}
+            <a href={material.url} target="_blank" rel="noopener noreferrer">
+              {hostOf(material.url)}
+            </a>
           </p>
 
-          <div className="card-badges">
-            <span className="badge accent">{subject?.label}</span>
-            <span className="badge plain">{level.short}</span>
-            <span className="badge plain">{material.scope === 'ru' ? 'Россия' : 'Мир'}</span>
-            <span className="badge plain">{material.lang === 'ru' ? 'Русский' : 'English'}</span>
-          </div>
-
-          {material.status && (
-            <div className="detail-note">
-              <span>{material.status}</span>
-            </div>
+          {resource(material.url) && (
+            <Suspense fallback="Открываем урок…">
+              <Reader material={material} />
+            </Suspense>
           )}
+          {!personal && (
+            <>
+              <div className="card-badges">
+                <span className="badge accent">{subject?.label}</span>
+                <span className="badge plain">{level.short}</span>
+                <span className="badge plain">{material.scope === 'ru' ? 'Россия' : 'Мир'}</span>
+                <span className="badge plain">{material.lang === 'ru' ? 'Русский' : 'English'}</span>
+              </div>
 
-          <div className="detail-section">
-            <h3>Описание</h3>
-            <p>{material.desc}</p>
-          </div>
-
-          <div className="detail-section">
-            <h3>Параметры</h3>
-            <dl className="meta-list">
-              <div className="meta-item">
-                <dt>Классы</dt>
-                <dd>{material.grades.map((g) => GRADE_BY_ID[g]?.short ?? g).join(', ')}</dd>
-              </div>
-              <div className="meta-item">
-                <dt>Уровень</dt>
-                <dd>{level.label}</dd>
-              </div>
-              <div className="meta-item">
-                <dt>Форматы</dt>
-                <dd>{material.formats.map((f) => FORMAT_BY_ID[f]?.short ?? f).join(', ')}</dd>
-              </div>
-              <div className="meta-item">
-                <dt>Источник</dt>
-                <dd>{hostOf(material.url)}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="detail-section">
-            <h3>Добавить к подготовке</h3>
-            <div className="drawer-actions" style={{ marginTop: 0 }}>
-              <button type="button" className="btn btn-primary" onClick={() => onToggleTrack(material.id)}>
-                {trackItem ? 'В треке' : 'Добавить в трек'}
-              </button>
-              <a className="btn btn-secondary" href={material.url} target="_blank" rel="noopener noreferrer">
-                На сайт <ArrowUpRight size={16} />
-              </a>
-            </div>
-            {trackItem && (
-              <>
-                <div className="status-row" style={{ marginTop: 12 }}>
-                  {STATUSES.map((status) => (
-                    <button
-                      key={status.id}
-                      type="button"
-                      className="status-btn"
-                      aria-pressed={trackItem.status === status.id}
-                      onClick={() => onSetStatus(material.id, status.id)}
-                    >
-                      {status.label}
-                    </button>
-                  ))}
+              {material.status && (
+                <div className="detail-note">
+                  <span>{material.status}</span>
                 </div>
-                <textarea
-                  className="note-area"
-                  placeholder="Заметка: что решить, что повторить, где застрял"
-                  value={trackItem.note}
-                  onChange={(event) => onSetNote(material.id, event.target.value)}
-                  aria-label="Заметка о материале"
-                />
-              </>
-            )}
-          </div>
+              )}
 
+              <div className="detail-section">
+                <h3>Описание</h3>
+                <p>{material.desc}</p>
+              </div>
+
+              <div className="detail-section">
+                <h3>Параметры</h3>
+                <p>
+                  {ACCESS_BY_ID[material.access ?? 'free'].label} ·{' '}
+                  {material.license || 'Лицензия не указана. Условия использования определяет источник.'}
+                </p>
+                <dl className="meta-list">
+                  <div className="meta-item">
+                    <dt>Классы</dt>
+                    <dd>{material.grades.map((g) => GRADE_BY_ID[g]?.short ?? g).join(', ')}</dd>
+                  </div>
+                  <div className="meta-item">
+                    <dt>Уровень</dt>
+                    <dd>{level.label}</dd>
+                  </div>
+                  <div className="meta-item">
+                    <dt>Форматы</dt>
+                    <dd>{material.formats.map((f) => FORMAT_BY_ID[f]?.short ?? f).join(', ')}</dd>
+                  </div>
+                  <div className="meta-item">
+                    <dt>Источник</dt>
+                    <dd>{hostOf(material.url)}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="detail-section">
+                <h3>Добавить к подготовке</h3>
+                <div className="drawer-actions" style={{ marginTop: 0 }}>
+                  <button type="button" className="btn btn-primary" onClick={() => onToggleTrack(material.id)}>
+                    {trackItem ? 'В треке' : 'Добавить в трек'}
+                  </button>
+                  <a className="btn btn-secondary" href={material.url} target="_blank" rel="noopener noreferrer">
+                    На сайт <ArrowUpRight size={16} />
+                  </a>
+                </div>
+                {trackItem && (
+                  <>
+                    <div className="status-row" style={{ marginTop: 12 }}>
+                      {STATUSES.map((status) => (
+                        <button
+                          key={status.id}
+                          type="button"
+                          className="status-btn"
+                          aria-pressed={trackItem.status === status.id}
+                          onClick={() => onSetStatus(material.id, status.id)}
+                        >
+                          {status.label}
+                        </button>
+                      ))}
+                    </div>
+                    <textarea
+                      className="note-area"
+                      placeholder="Заметка: что решить, что повторить, где застрял"
+                      value={trackItem.note}
+                      onChange={(event) => onSetNote(material.id, event.target.value)}
+                      aria-label="Заметка о материале"
+                    />
+                  </>
+                )}
+              </div>
+            </>
+          )}
           <div className="detail-section" style={{ paddingBottom: 0 }}>
             <h3>Ссылка</h3>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <a className="mini-link" href={material.url} target="_blank" rel="noopener noreferrer" style={{ flex: 1 }}>
+              <a
+                className="mini-link"
+                href={material.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ flex: 1 }}
+              >
                 {material.url}
               </a>
-              <button type="button" className="ghost-icon" aria-label="Скопировать ссылку" onClick={() => copy(material.url)}>
+              <button
+                type="button"
+                className="ghost-icon"
+                aria-label="Скопировать ссылку"
+                onClick={() => copy(material.url)}
+              >
                 {copied ? <Check size={16} /> : <Copy size={16} />}
               </button>
             </div>
             <p style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 10 }}>
-              Ссылка проверена {formatDate(material.checkedAt)}
+              {material.checkedAt
+                ? 'Последняя проверка · ' + formatDate(material.checkedAt)
+                : 'Дата проверки неизвестна'}
             </p>
           </div>
         </div>

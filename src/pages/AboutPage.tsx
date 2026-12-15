@@ -1,7 +1,7 @@
 import { CATALOG, META } from '../data/catalog';
 import { FORMATS, LEVELS, GRADES } from '../data/taxonomy';
 
-const CHECKED_AT = META.checkedAt.split('-').reverse().join('.');
+
 
 export function AboutPage() {
   return (
@@ -10,7 +10,7 @@ export function AboutPage() {
         <h1>OlympRadar Pro</h1>
         <p>
           Справочник по олимпиадной подготовке: {CATALOG.length} проверенных материалов по {FORMATS.length} форматам. База собрана из открытых
-          официальных источников и проверена {CHECKED_AT}.
+          официальных источников и проверена {META.checkedAt.split('-').reverse().join('.')}.
         </p>
       </div>
 
@@ -82,7 +82,7 @@ export function AboutPage() {
         </div>
         <ul className="principle-list">
           <li className="principle">
-            <b>Дата проверки ссылок:</b> {CHECKED_AT} (локальная сверка по официальным дампам; полная HTTP-проверка скриптом
+            <b>Дата проверки ссылок:</b> {META.checkedAt.split('-').reverse().join('.')} (локальная сверка по официальным дампам; полная HTTP-проверка скриптом
             <code> validate-urls.mjs</code> из корня проекта).
           </li>
           <li className="principle">

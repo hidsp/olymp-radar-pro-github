@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AiSettings, FormatId, GradeId, LevelId, Material, StudyPlan, SubjectId, ThemeMode, TrackItem } from './types';
+import type { AiSettings, FormatId, GradeId, LevelId, Material, SubjectId, TrackItem } from './types';
 import { BY_ID, CATALOG } from './data/catalog';
 import { usePersistentState } from './lib/storage';
 import { CATALOG_EVENT } from './lib/live';
-import { buildPlan, sanitizePlan } from './lib/plan';
-import { parseAiSettings, parseTheme, parseTrack } from './lib/validate';
+import { buildPlan } from './lib/plan';
+import { parseAiSettings } from './lib/validate';
+import { useProfile, setTrack, setPlan, setTheme } from './lib/profile';
 import { Header } from './components/Header';
 import type { Page } from './components/Header';
 import { Footer } from './components/Footer';
@@ -26,7 +27,12 @@ export interface CatalogPreset {
 
 // Бесплатный OpenAI-совместимый шлюз без ключа и регистрации. Работает из РФ, CORS открыт.
 // По умолчанию внешняя модель выключена: запрос уходит в интернет только с согласия пользователя.
-const DEFAULT_AI: AiSettings = { baseUrl: 'https://text.pollinations.ai/openai', model: 'openai', apiKey: '', enabled: false };
+const DEFAULT_AI: AiSettings = {
+  baseUrl: 'https://text.pollinations.ai/openai',
+  model: 'openai',
+  apiKey: '',
+  enabled: false,
+};
 
 const PAGES: Page[] = ['home', 'catalog', 'track', 'plan', 'about'];
 
@@ -41,14 +47,6 @@ const TITLES: Record<Page, string> = {
 const AI_MIGRATION_KEY = 'orp-ai-migrated';
 
 const hashFor = (page: Page) => (page === 'home' ? '#/' : `#/${page}`);
-
-const prefersDark = (): boolean => {
-  try {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-  } catch {
-    return false;
-  }
-};
 
 const pageFromHash = (): Page => {
   const raw = window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
@@ -78,9 +76,13 @@ const parseAiState = (value: unknown): AiSettings => {
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => pageFromHash());
-  const [theme, setTheme] = usePersistentState<ThemeMode>('orp-theme', prefersDark() ? 'dark' : 'light', parseTheme);
-  const [track, setTrack] = usePersistentState<TrackMap>('orp-track', {}, parseTrack);
-  const [plan, setPlan] = usePersistentState<StudyPlan | null>('orp-plan', null, sanitizePlan);
+  const { theme, track, plan } = useProfile();
+  const [writeError, setWriteError] = useState(false);
+  useEffect(() => {
+    const warn = () => setWriteError(true);
+    window.addEventListener('orp-write-error', warn);
+    return () => window.removeEventListener('orp-write-error', warn);
+  }, []);
   const [ai, setAi] = usePersistentState<AiSettings>('orp-ai', DEFAULT_AI, parseAiState);
   const [preset, setPreset] = useState<CatalogPreset>({});
   const [detail, setDetail] = useState<Material | null>(null);
@@ -194,6 +196,7 @@ export default function App() {
       </a>
       <Header page={page} theme={theme} trackCount={trackCount} onNavigate={goPage} onToggleTheme={toggleTheme} />
       <main id="content">
+        {writeError && <p role="alert">Хранилище недоступно. Экспортируйте прогресс до закрытия страницы.</p>}
         {page === 'home' && (
           <HomePage
             onNavigate={navigate}
@@ -218,6 +221,7 @@ export default function App() {
         )}
         {page === 'track' && (
           <TrackPage
+            onLesson={setDetail}
             track={track}
             onOpenMaterial={openMaterial}
             onToggleTrack={toggleTrack}
@@ -226,7 +230,9 @@ export default function App() {
             onNavigate={navigate}
           />
         )}
-        {page === 'plan' && <PlanPage plan={plan} onSetPlan={setPlan} ai={ai} onSetAi={setAi} onOpenCatalog={openCatalog} />}
+        {page === 'plan' && (
+          <PlanPage plan={plan} onSetPlan={setPlan} ai={ai} onSetAi={setAi} onOpenCatalog={openCatalog} />
+        )}
         {page === 'about' && <AboutPage />}
       </main>
       <Footer onNavigate={goPage} />
@@ -240,6 +246,7 @@ export default function App() {
       />
       {detail && (
         <DetailPanel
+          key={detail.id}
           material={detail}
           trackItem={track[detail.id]}
           onClose={() => setDetail(null)}

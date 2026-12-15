@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CATALOG, ACTIVE_OLYMPIADS, SUBJECT_COUNTS, META } from '../data/catalog';
 import { FORMATS, SUBJECT_BY_ID } from '../data/taxonomy';
 import { plural } from '../lib/format';
-import { askAi, safeHttpUrl } from '../lib/fallback';
+import { askAi } from '../lib/fallback';
 import type { AiPick } from '../lib/fallback';
 import { MaterialCard } from '../components/MaterialCard';
 import type { Page } from '../components/Header';
@@ -43,20 +43,12 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
       setAiError('Опишите задачу: предмет, класс и что нужно найти.');
       return;
     }
-    if (!ai.enabled) {
-      setAiError('Внешняя модель отключена. Включите её галочкой в настройках ниже.');
-      setShowAiSettings(true);
-      return;
-    }
-    if (!aiReady) {
-      setAiError('Подключите внешнюю модель: укажите адрес API и модель ниже.');
-      setShowAiSettings(true);
-      return;
-    }
     setAiBusy(true);
     setAiError('');
     try {
-      setAiPicks(await askAi(ai, request, 'all', 'all'));
+      const found=await askAi(ai, request, 'all', 'all');
+      setAiPicks(found);
+      if(!found.length)setAiError('Нет совпадений. Попробуйте другое название или предмет.');
     } catch (error) {
       setAiError(error instanceof Error ? error.message : 'Не удалось получить ответ от модели.');
       setAiPicks([]);
@@ -148,8 +140,7 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <div className="ai-home">
           <p>
-            Бесплатная модель подбирает материалы, курсы и архивы по описанию задачи. Она уже подключена, без ключа, регистрации и VPN. На
-            бесплатном тарифе один запрос в 45 секунд. Свою модель можно указать в настройках.
+            Ищем в каталоге на устройстве. По желанию подключите внешнюю модель для сортировки результатов. Она получит запрос и названия подходящих материалов.
           </p>
           <form
             className="ai-search-form"
@@ -190,7 +181,7 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
               </label>
               <label className="field">
                 <span>Адрес API (Base URL)</span>
-                <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, baseUrl: event.target.value })} placeholder="https://…/v1" />
+                <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, apiKey:"", baseUrl: event.target.value })} placeholder="https://…/v1" />
               </label>
               <div className="field-row">
                 <label className="field">
@@ -200,7 +191,7 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
                 <label className="field">
                   <span>Ключ</span>
                   <input
-                    type="password"
+                    type="password" autoComplete="off"
                     value={ai.apiKey}
                     onChange={(event) => onSetAi({ ...ai, apiKey: event.target.value })}
                     placeholder="если требуется"
@@ -222,14 +213,9 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
           {aiPicks.length > 0 && (
             <ul className="ai-picks">
               {aiPicks.map((pick) => {
-                // Ответ модели уже проверен при разборе, но рендер ссылку тоже проверяет.
-                const href = safeHttpUrl(pick.url);
-                if (!href) return null;
                 return (
-                  <li key={href}>
-                    <a href={href} target="_blank" rel="noreferrer">
-                      {pick.title}
-                    </a>
+                  <li key={pick.id}>
+                    <button className="btn-link" onClick={()=>onOpenMaterial(pick.id)}>{pick.title}</button>
                     <span className="muted">: {pick.why}</span>
                   </li>
                 );

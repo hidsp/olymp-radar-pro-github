@@ -4,7 +4,7 @@ import { CATALOG, META, SUBJECT_COUNTS } from '../data/catalog';
 import { FILTER_GRADES, FORMATS, LEVELS, SUBJECTS } from '../data/taxonomy';
 import { applyFilters } from '../lib/search';
 import { CATALOG_EVENT } from '../lib/live';
-import { askAi, buildSearchLinks, findSimilar, safeHttpUrl } from '../lib/fallback';
+import { askAi, buildSearchLinks, findSimilar } from '../lib/fallback';
 import { MaterialCard } from '../components/MaterialCard';
 import type { CatalogPreset, TrackMap } from '../App';
 import type { AiSettings, FormatId, GradeId, LevelId, SubjectId } from '../types';
@@ -78,20 +78,14 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
   const [aiPicks, setAiPicks] = useState<Awaited<ReturnType<typeof askAi>>>([]);
   const searchLinks = useMemo(() => buildSearchLinks(query, subject, format), [query, subject, format]);
   const similar = useMemo(() => findSimilar(CATALOG, subject, format, filtered.slice(0, 3).map((m) => m.id)), [subject, format, filtered]);
-  const aiReady = ai.enabled && Boolean(ai.baseUrl.trim() && ai.model.trim());
+
   const runAi = async () => {
-    if (!ai.enabled) {
-      setAiError('Внешняя модель отключена. Включите галочку «Использовать внешнюю модель» в блоке ниже.');
-      return;
-    }
-    if (!aiReady) {
-      setAiError('Сначала укажите адрес API и модель в блоке ниже.');
-      return;
-    }
     setAiBusy(true);
     setAiError('');
     try {
-      setAiPicks(await askAi(ai, query, subject, format));
+      const found=await askAi(ai, query, subject, format);
+      setAiPicks(found);
+      if(!found.length)setAiError('Нет совпадений. Попробуйте другое название или предмет.');
     } catch (error) {
       setAiError(error instanceof Error ? error.message : 'Не удалось получить ответ от модели.');
       setAiPicks([]);
@@ -289,7 +283,7 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
             <summary>Внешняя модель для подбора (необязательно)</summary>
             <div className="ai-settings">
               <p className="hint">
-                Бесплатная модель уже подключена, без ключа и VPN, один запрос в 45 секунд. Свой OpenAI-совместимый API можно указать здесь.
+                Без подключения модели подбор работает по локальной базе. Свой OpenAI-совместимый API можно указать здесь.
                 Ключ хранится только в этом браузере и уходит лишь на ваш адрес.
               </p>
               <label className="check">
@@ -298,7 +292,7 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
               </label>
               <label className="field">
                 <span>Адрес API (Base URL)</span>
-                <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, baseUrl: event.target.value })} placeholder="https://…/v1" />
+                <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, apiKey:"", baseUrl: event.target.value })} placeholder="https://…/v1" />
               </label>
               <div className="field-row">
                 <label className="field">
@@ -308,14 +302,14 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
                 <label className="field">
                   <span>Ключ</span>
                   <input
-                    type="password"
+                    type="password" autoComplete="off"
                     value={ai.apiKey}
                     onChange={(event) => onSetAi({ ...ai, apiKey: event.target.value })}
                     placeholder="если требуется"
                   />
                 </label>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={runAi} disabled={aiBusy || !ai.enabled}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={runAi} disabled={aiBusy}>
                 {aiBusy ? 'Запрашиваем…' : 'Получить подборку'}
               </button>
               {aiError && (
@@ -326,15 +320,10 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
               {aiPicks.length > 0 && (
                 <ul className="ai-picks">
                   {aiPicks.map((pick) => {
-                    // Ссылка уже проверена при разборе ответа, но рендер тоже не доверяет модели.
-                    const href = safeHttpUrl(pick.url);
-                    if (!href) return null;
                     return (
-                      <li key={href}>
-                        <a href={href} target="_blank" rel="noreferrer">
-                          {pick.title}
-                        </a>
-                        <span className="muted">: {pick.why}</span>
+                  <li key={pick.id}>
+                    <button className="btn-link" onClick={()=>onOpenMaterial(pick.id)}>{pick.title}</button>
+                    <span className="muted">: {pick.why}</span>
                       </li>
                     );
                   })}

@@ -6,10 +6,10 @@ import { FORMATS, GRADES, LEVELS, SUBJECTS } from '../data/taxonomy';
 // а сайт подмешивает новые записи к встроенному каталогу без пересборки кода.
 export const CATALOG_EVENT = 'catalog-updated';
 
-const LIVE_URL = `${import.meta.env.BASE_URL}data/catalog-live.json`;
+const LIVE_URL = `${import.meta.env?.BASE_URL ?? '/'}data/catalog-live.json`;
 const CACHE_KEY = 'orp-live-catalog';
-const CACHE_TTL = 6 * 60 * 60 * 1000;
-const FETCH_BUDGET = 1500;
+const builtin = CATALOG.slice();
+const FETCH_BUDGET = 8000;
 const MAX_TEXT = 600;
 
 const SUBJECT_IDS = new Set<string>(SUBJECTS.map((s) => s.id));
@@ -20,16 +20,18 @@ const ACCESS_IDS = new Set<string>(['free', 'selective', 'mixed', 'paid']);
 
 type Dict = Record<string, unknown>;
 
-const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isDict = (value: unknown): value is Dict =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const text = (value: unknown, max = MAX_TEXT): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+const text = (value: unknown, max = MAX_TEXT): string =>
+  typeof value === 'string' ? value.trim().slice(0, max) : '';
 
 const safeUrl = (value: unknown): string | null => {
   const raw = text(value, 800);
   if (!raw) return null;
   try {
     const url = new URL(raw);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
   } catch {
     return null;
   }
@@ -58,7 +60,17 @@ const parseOne = (raw: unknown): Material | null => {
   const formats = listOf<FormatId>(raw.formats, FORMAT_IDS, 4);
   const grades = listOf<GradeId>(raw.grades, GRADE_IDS, 8);
   const level = oneOf<LevelId>(raw.level, LEVEL_IDS) ?? 'basic';
-  if (!id || !title || !subject || !url || formats.length === 0 || grades.length === 0) return null;
+  if (
+    !/^[a-zA-Z0-9._:-]+$/.test(id) ||
+    id in Object.prototype ||
+    id.startsWith('personal-') ||
+    !title ||
+    !subject ||
+    !url ||
+    formats.length === 0 ||
+    grades.length === 0
+  )
+    return null;
 
   const material: Material = {
     id,
@@ -71,14 +83,19 @@ const parseOne = (raw: unknown): Material | null => {
     desc: text(raw.desc, 400) || title,
     url,
     tags: Array.isArray(raw.tags)
-      ? raw.tags.map((tag) => text(tag, 32)).filter(Boolean).slice(0, 6)
+      ? raw.tags
+          .map((tag) => text(tag, 32))
+          .filter(Boolean)
+          .slice(0, 6)
       : [],
     lang: raw.lang === 'en' ? 'en' : 'ru',
     scope: raw.scope === 'world' ? 'world' : 'ru',
-    checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(text(raw.checkedAt, 10)) ? text(raw.checkedAt, 10) : new Date().toISOString().slice(0, 10),
+    checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(text(raw.checkedAt, 10)) ? text(raw.checkedAt, 10) : '',
     access: oneOf<AccessId>(raw.access, ACCESS_IDS) ?? 'free',
   };
 
+  if (text(raw.license, 120)) material.license = text(raw.license, 120);
+  if (raw.download === true && material.license) material.download = true;
   const status = text(raw.status, 200);
   if (status) material.status = status;
   const rating = typeof raw.rating === 'number' && raw.rating > 0 && raw.rating <= 10 ? raw.rating : null;
@@ -100,14 +117,27 @@ export function parseItems(raw: unknown): Material[] {
 
 export function mergeLive(items: Material[]): number {
   if (items.length === 0) return 0;
+  const previous = CATALOG.slice(builtin.length);
+  CATALOG.splice(builtin.length);
   const ids = new Set(CATALOG.map((m) => m.id));
   const urls = new Set(CATALOG.map((m) => m.url));
-  const titles = new Set(CATALOG.map((m) => `${m.subject}|${m.title.toLowerCase().replace(/[^0-9a-zа-яё]+/g, ' ').trim()}`));
+  const titles = new Set(
+    CATALOG.map(
+      (m) =>
+        `${m.subject}|${m.title
+          .toLowerCase()
+          .replace(/[^0-9a-zа-яё]+/g, ' ')
+          .trim()}`,
+    ),
+  );
   let added = 0;
   for (const item of items) {
     // Одна и та же олимпиада приходит с подпрофилями: сравниваем адрес и название,
     // иначе «ВсОШ: Информатика» появляется четыре раза.
-    const titleKey = `${item.subject}|${item.title.toLowerCase().replace(/[^0-9a-zа-яё]+/g, ' ').trim()}`;
+    const titleKey = `${item.subject}|${item.title
+      .toLowerCase()
+      .replace(/[^0-9a-zа-яё]+/g, ' ')
+      .trim()}`;
     if (ids.has(item.id) || urls.has(item.url) || titles.has(titleKey)) continue;
     ids.add(item.id);
     urls.add(item.url);
@@ -115,7 +145,7 @@ export function mergeLive(items: Material[]): number {
     CATALOG.push(item);
     added += 1;
   }
-  if (added === 0) return 0;
+  if (JSON.stringify(previous) === JSON.stringify(CATALOG.slice(builtin.length))) return 0;
   refreshDerived();
   try {
     window.dispatchEvent(new CustomEvent(CATALOG_EVENT, { detail: { added } }));
@@ -147,7 +177,7 @@ const readCache = (): Cache | null => {
 
 const writeCache = (items: Material[]): void => {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ version: 1, savedAt: Date.now(), items }));
   } catch {
     // Переполненное хранилище не должно ломать загрузку каталога.
   }
@@ -160,12 +190,15 @@ const fetchLive = async (): Promise<Material[] | null> => {
   try {
     const response = await fetch(LIVE_URL, {
       signal: controller.signal,
+      cache: 'no-cache',
+      redirect: 'error',
       headers: { accept: 'application/json' },
     });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
     const items = parseItems(isDict(payload) ? payload.items : payload);
-    return items.length > 0 ? items : null;
+    const rows = isDict(payload) ? payload.items : payload;
+    return items.length > 0 && Array.isArray(rows) && items.length === rows.length ? items : null;
   } catch {
     return null;
   } finally {
@@ -175,12 +208,12 @@ const fetchLive = async (): Promise<Material[] | null> => {
 
 export async function hydrateLiveCatalog(): Promise<number> {
   const cached = readCache();
-  if (cached && Date.now() - cached.savedAt < CACHE_TTL) return mergeLive(cached.items);
+  if (cached) mergeLive(cached.items);
 
   const fresh = await fetchLive();
   if (fresh) {
     writeCache(fresh);
     return mergeLive(fresh);
   }
-  return cached ? mergeLive(cached.items) : 0;
+  return 0;
 }

@@ -10,7 +10,7 @@
  *  - BROKEN     — сайт ответил 404/410: ссылка мертва, её нужно заменить (exit code 2);
  *  - UNREACHABLE — таймаут, DNS, TLS-цепочка, 5xx/429: сайт мог быть временно недоступен из сети
  *                  проверки, это не доказательство битой ссылки (exit code 0, только предупреждение);
- *  - OK         — любой рабочий ответ (2xx/3xx/401/403/405/406/429/999).
+ *  - OK         — любой рабочий ответ (2xx/3xx).
  *
  * Пишет отчёт с датой проверки в dist/url-report.txt и корень url-report.txt.
  */
@@ -26,7 +26,7 @@ const TIMEOUT_MS = 15000;
 const RETRY_DELAY_MS = 1500;
 
 const BROKEN_STATUSES = [404, 410];
-const ACCEPT_STATUSES = [401, 403, 405, 406, 429, 999];
+const ACCEPT_STATUSES = [];
 
 function extractUrls() {
   const urls = new Set();
@@ -36,6 +36,8 @@ function extractUrls() {
       urls.add(match[0].replace(/[.,;]+$/, ''));
     }
   }
+  const live=JSON.parse(fs.readFileSync(path.join(ROOT,'public/data/catalog-live.json'),'utf8'));
+  for(const item of live.items)if(item.url.startsWith('https://'))urls.add(item.url);
   return [...urls].sort();
 }
 
@@ -51,6 +53,7 @@ async function attempt(url, method, headers) {
       signal: controller.signal,
       headers: { 'User-Agent': UA, ...headers },
     });
+    await response.body?.cancel();
     return { status: response.status, ok: true };
   } catch (error) {
     return { status: 0, ok: false, error: error?.cause?.code || error?.name || 'NETWORK' };

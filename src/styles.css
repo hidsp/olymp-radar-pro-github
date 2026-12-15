@@ -2565,3 +2565,30 @@ html[data-theme='dark'] .theme-icon-moon {
 .badge {
   font-size: 11.5px;
 }
+
+/* Учебная библиотека */
+.shelf {border-block:1px solid var(--line);padding:24px 0;margin:20px auto}
+.shelf h2 {font:normal clamp(1.65rem,4vw,2.1rem) var(--font-display)}
+.shelf h3 {margin-top:24px}
+.shelf p,.study-tools small,.lesson small {color:var(--muted);font-size:.875rem;line-height:1.55}
+.study-tools {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.study-tools input:not([type=file]) {background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);padding:12px;flex:1 1 270px;min-width:0}
+.study-tools .chip {max-width:100%;height:auto;white-space:normal;text-align:left;overflow-wrap:anywhere;padding-block:9px}
+.study-tools label {position:relative;overflow:hidden}
+.file-pick {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.study-tools label:focus-within {outline:2px solid var(--accent)}
+.drawer.is-reader {width:min(800px,100vw)}
+.lesson-video {display:block;width:100%;aspect-ratio:16/9;border:none;background:#171410}
+.paper-view {max-height:62dvh;overflow:auto;background:var(--bg-soft);border:1px solid var(--line)}
+.paper-view canvas {display:block;max-width:none}
+.drawer-body,.drawer-body a {overflow-wrap:anywhere;min-width:0}
+@media(max-width:540px){
+.header-inner,.header-actions {gap:4px}
+.header-inner .logo {min-width:0;gap:6px}
+.header-inner .logo small {display:none}
+.header-actions .icon-btn {width:38px;min-width:38px;padding:0}
+.header-actions .track-pill {width:auto;padding-inline:4px}
+.header-inner .logo > span:last-child {font-size:clamp(16px,5vw,20px)}
+.masthead-inner {flex-wrap:wrap;gap:4px}
+}
+@media(max-width:355px){.header-inner .logo-mark {display:none}}

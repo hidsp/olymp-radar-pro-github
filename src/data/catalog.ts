@@ -1,3 +1,4 @@
+import { lessons } from './lessons';
 import type { AccessId, CatalogFile, CatalogMeta, FormatId, Material } from '../types';
 import { OLYMPIADS } from './olympiads';
 import { OLYMPIADS_EXTRA } from './olympiads-extra';
@@ -16,7 +17,7 @@ const resolveAccess = (m: Material): AccessId => {
   return m.formats.includes('intensives') ? 'selective' : 'free';
 };
 
-const all: Material[] = [...OLYMPIADS, ...OLYMPIADS_EXTRA, ...PLATFORMS, ...PLATFORMS_EXTRA].map((m) => ({
+const all: Material[] = [...OLYMPIADS, ...OLYMPIADS_EXTRA, ...PLATFORMS, ...PLATFORMS_EXTRA,...lessons].map((m) => ({
   ...m,
   access: resolveAccess(m),
 }));

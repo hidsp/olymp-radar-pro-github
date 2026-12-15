@@ -9,6 +9,7 @@
       name="description"
       content="OlympRadar Pro — олимпиадный навигатор: 300+ проверенных материалов по 18 предметам. Курсы, архивы задач, тренажёры и пробники. Бесплатно, из РФ без VPN."
     />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href="https://olymp-radar-pro.surge.sh/" />
     <meta property="og:type" content="website" />
@@ -34,7 +35,7 @@
     <script>
       // Тема до первой отрисовки: иначе в тёмном режиме мелькает светлый фон.
       try {
-        var theme = JSON.parse(localStorage.getItem('orp-theme') || '"light"');
+        var theme = JSON.parse(localStorage.getItem('orp-profile-v1') || '{}').theme || JSON.parse(localStorage.getItem('orp-theme') || '"light"');
         var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       } catch (error) {
