@@ -123,6 +123,7 @@ import com.google.zxing.qrcode.QRCodeWriter
                             if(!done.add(i))done.remove(i)
                             p.put("completed",JSONArray(done));s.data.put("plan",p);s.save()
                         }
+                        Option("В календарь"){addEvent(s,due,t.title)}
                         Option("Скачать"){repeat(ids.length()){n->s.byId[ids.getString(n)]?.let{s.queue(it)}}}
                     }
                 }

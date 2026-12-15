@@ -31,6 +31,7 @@ import java.io.File
     var seek by remember{mutableStateOf<Double?>(null)}
     Text(m.title,style=MaterialTheme.typography.headlineMedium)
     Text(m.optString("desc"))
+    Season(s,m)
     val canonical=mediaLink(url)
     val pdf=url.substringBefore('?').substringBefore('#').endsWith(".pdf",true)
     val ephemeral=remember{File(s.app.cacheDir,m.id+"-view.pdf")}

@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+import { decode } from '../src/lib/profile';
+const profile = decode(JSON.parse(readFileSync(process.argv[2], 'utf8')));
+assert.equal(profile.lessons['orp-market'].position, 2);
+assert.equal(profile.lessons['orp-market'].note, 'Рынок');
+assert.equal(profile.lessons['orp-monopoly'].position, 12.25);
+assert.equal(profile.track['orp-market'].status, 'planned');
+assert.equal(profile.plan?.subject, 'economics');
+assert.equal(profile.plans.economics.tasks.length, 4);
+console.log('Native sample accepted by Web v1');

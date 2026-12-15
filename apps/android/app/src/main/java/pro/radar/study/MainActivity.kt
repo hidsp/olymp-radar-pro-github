@@ -168,13 +168,15 @@ fun openUrl(s:Study,url:String){
             (grade==""||m.optJSONArray("grades")?.toString()?.contains("\"$grade\"")==true) &&
             (s.index[m.id]?.contains(s.query.trim().lowercase())==true) &&
             when(filter){
+                "Сезон"->m.optString("deadline")>=LocalDate.now().toString()
+                "Мой сезон"->s.data.getJSONArray("reminders").toString().contains("\""+m.id+"\"")
                 "Трек"->track.has(m.id)
                 "Офлайн"->m.optString("url").startsWith("/lessons/")||s.available(m)
                 "Без VPN"->m.optBoolean("noVpn")
                 "Олимпиады"->m.optString("formats").contains("olympiads")
                 else->true
             }
-        }.sortedByDescending{it.optString("url").startsWith("/lessons/")}
+        }.sortedByDescending{it.optString("url").startsWith("/lessons/")}.sortedBy{if(filter.endsWith("езон"))it.optString("deadline") else ""}
     }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
@@ -184,7 +186,7 @@ fun openUrl(s:Study,url:String){
             if(s.query.startsWith("https://"))Option("Открыть в читалке или плеере"){
                 personal(s.query.trim())?.let{s.open(it)}?:run{s.notice="Нужна ссылка на видео или PDF"}
             }
-            Strip { listOf("Все","Трек","Офлайн","Олимпиады","Без VPN").forEach{v->FilterChip(filter==v,{filter=v},{Text(v)})} }
+            Strip { listOf("Все","Трек","Офлайн","Олимпиады","Сезон","Мой сезон","Без VPN").forEach{v->FilterChip(filter==v,{filter=v},{Text(v)})} }
             Strip { Option("Все предметы"){s.sub=""}
                 s.subjects.forEach{sub-> FilterChip(s.sub==sub.id,{s.sub=sub.id},{Text(sub.getString("short"))})} }
             Strip { Option("Класс · все"){grade=""}
@@ -240,6 +242,7 @@ fun openUrl(s:Study,url:String){
     }
     val ids=p.section("track").keysList().take(200)
     if(ids.isNotEmpty())Option("Поделиться треком · QR"){s.showQR=share(Obj().put("kind","list").put("name","Мой трек").put("ids",org.json.JSONArray(ids)))}
+    Collections(s)
     Text("Недавние",style=MaterialTheme.typography.titleLarge)
     val visits=p.section("visits")
     visits.keysList().sortedByDescending{visits.optString(it)}.take(12).mapNotNull{s.byId[it]}.forEach{Tile(s,it)}

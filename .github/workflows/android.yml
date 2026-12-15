@@ -27,7 +27,8 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Compile and check
         working-directory: apps/android
         run: |
@@ -36,6 +37,7 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
           cp "$apk" OlympRadar-debug.apk
+      - run: node --import tsx scripts/check-transfer.ts apps/android/app/build/android-transfer.json
       - uses: actions/upload-artifact@v4
         with:
           name: android-tested
