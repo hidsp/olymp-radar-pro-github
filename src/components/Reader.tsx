@@ -157,7 +157,11 @@ function Video({ id, url, finish }: { id: string; url: string; finish: () => voi
     </>
   );
 }
-export default function Reader({ material: m, open }: { material: Material; open: (m: Material) => void }) {
+export default function Reader({ material: m, open, bundled = false }: {
+  material: Material;
+  open: (m: Material) => void;
+  bundled?: boolean;
+}) {
   const media = resource(m.url);
   const entries = useLibrary();
   const offline = entries.some((f) => f.id === m.id && f.url === m.url);
@@ -226,13 +230,13 @@ export default function Reader({ material: m, open }: { material: Material; open
           ))}
       </div>
       <div className="study-tools">
-        {m.download && (
+        {m.download && !bundled && (
           <button className="btn btn-secondary btn-sm" disabled={busy} onClick={toggle}>
             {busy ? 'Подождите…' : offline ? 'Удалить загрузку' : 'Скачать для офлайна'}
           </button>
         )}
         <small>
-          {offline ? 'Доступно офлайн' : 'Нужна сеть'} ·{' '}
+          {offline || bundled ? 'Доступно офлайн' : 'Нужна сеть'} ·{' '}
           {media.kind === 'pdf' ? 'Стр. ' + (lesson?.position || 1) : Math.floor(lesson?.position ?? 0) + ' с'}
         </small>
       </div>

@@ -1,17 +1,27 @@
 #!/bin/bash
-set -euo pipefail
+set -euxo pipefail
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+adb start-server
+ls -l /dev/kvm
+emulator -accel-check
 echo no | avdmanager create avd --force --name radar --package 'system-images;android-35;google_apis;x86_64' --device pixel_6
-"$ANDROID_HOME/emulator/emulator" -avd radar -no-window -gpu swiftshader_indirect -noaudio -no-snapshot -no-boot-anim -camera-back none > /tmp/avd.log 2>&1 &
-trap 'adb logcat -b crash -d > crash.log; tail -30 /tmp/avd.log; tail -30 crash.log; adb emu kill || true' EXIT
-timeout 240 adb wait-for-device
+"$ANDROID_HOME/emulator/emulator" -avd radar -no-window -gpu swiftshader -no-metrics -cores 2 -memory 2048 -noaudio -no-snapshot -no-boot-anim -camera-back none > /tmp/avd.log 2>&1 &
+pid=$!
+trap 'tail -40 /tmp/avd.log; timeout 8 adb logcat -b crash -d > crash.log || true; tail -30 crash.log; timeout 5 adb emu kill || true' EXIT
+for i in {1..70}; do
+    kill -0 "$pid" || exit 1
+    if timeout 4 adb get-state 2>/dev/null | grep -q device; then break; fi
+    sleep 2
+done
+timeout 15 adb wait-for-device
 timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
 adb shell input keyevent 82
-adb install releases/OlympRadar-debug.apk
+timeout 60 adb install releases/OlympRadar-debug.apk
 adb shell cmd connectivity airplane-mode enable
 adb shell am start -W -n pro.radar.study/.MainActivity
 wait_for_text(){
     for i in {1..12}; do
-        adb shell uiautomator dump /sdcard/ui.xml > /dev/null || true
+        timeout 12 adb shell uiautomator dump /sdcard/ui.xml > /dev/null || true
         adb pull /sdcard/ui.xml ui.xml 2>/dev/null || true
         if grep -q "$1" ui.xml; then return; fi
         sleep 2

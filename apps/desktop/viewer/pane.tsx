@@ -103,7 +103,7 @@ function Pane(){
           <div className="source">{m.org}　/　{m.checkedAt}</div>
           <h1>{m.title}</h1>
           <p>{m.desc}</p>
-          {resource(m.url)?<Reader key={m.id} material={m} open={choose}/>:<>
+          {resource(m.url)?<Reader key={m.id} material={m} open={choose} bundled={m.url.startsWith('/lessons/')}/>:<>
             <button className="chip" onClick={()=>send('source',m.id)}>Перейти к источнику ↗</button>
             <p>{m.status}</p>
             <div className="study-tools">{years.map(y=><button key={y} className="chip" onClick={()=>send('year',{id:m.id,year:y})}>{y}</button>)}</div>
