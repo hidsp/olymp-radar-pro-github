@@ -114,6 +114,8 @@ export interface PlanTask {
 }
 
 export interface StudyPlan {
+  schoolHours?: number;
+  budget?: number;
   start?: string;
   deadline?: string;
   completed?: number[];

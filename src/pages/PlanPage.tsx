@@ -28,6 +28,8 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
   const [grade, setGrade] = useState<GradeId>(plan?.grade ?? '8');
   const [level, setLevel] = useState<LevelId>(plan?.level ?? 'basic');
   const [weeks, setWeeks] = useState(plan?.weeks ?? 8);
+  const [budget, setBudget] = useState(plan?.budget ?? 48);
+  const [schoolHours, setSchoolHours] = useState(plan?.schoolHours ?? 30);
   const [hours, setHours] = useState(plan?.hours ?? 6);
   const [goal, setGoal] = useState(plan?.goal ?? 'Пройти школьный этап и выйти на регион');
   const { plans, practice } = useProfile();
@@ -40,13 +42,14 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
   const [daysOff, setDaysOff] = useState<number[]>(plan?.daysOff ?? []);
   const rows = plan ? schedule(plan) : [];
   const savePlan = (next: StudyPlan) =>
-    onSetPlan({ ...next, start: day(), deadline: deadline || undefined, daysOff, goal });
+    onSetPlan({ ...next, schoolHours, budget, start: day(), deadline: deadline || undefined, daysOff, goal });
   const [useAi, setUseAi] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
 
+  const available = Math.max(2, Math.min(hours, budget - schoolHours));
   const generateLocal = () => {
-    const next = buildPlan({ subject, grade, level, weeks, hours }, CATALOG);
+    const next = buildPlan({ subject, grade, level, weeks, hours: available }, CATALOG);
     savePlan(next);
     setAiError('');
   };
@@ -55,7 +58,7 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
     setAiBusy(true);
     setAiError('');
     try {
-      savePlan(await askPlan(ai, { subject, grade, level, weeks, hours, goal }, CATALOG));
+      savePlan(await askPlan(ai, { subject, grade, level, weeks, hours: available, goal }, CATALOG));
     } catch {
       generateLocal();
       setAiError('Модель недоступна. Собран локальный маршрут.');
@@ -161,6 +164,27 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
               value={hours}
               onChange={(event) => setHours(Number(event.target.value))}
             />
+          </label>
+          <label className="field">
+            <span>Школа · {schoolHours} ч в неделю</span>
+            <input
+              type="range"
+              min="0"
+              max="46"
+              value={schoolHours}
+              onChange={(e) => setSchoolHours(Number(e.target.value))}
+            />
+          </label>
+          <label className="field">
+            <span>Общий бюджет · {Math.max(schoolHours + 2, budget)} ч в неделю</span>
+            <input
+              type="range"
+              min={schoolHours + 2}
+              max={86}
+              value={Math.max(schoolHours + 2, budget)}
+              onChange={(e) => setBudget(Number(e.target.value))}
+            />
+            <small>После школы на подготовку отведено {available} ч.</small>
           </label>
           <label className="field">
             <span>Цель</span>

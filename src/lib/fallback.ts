@@ -1,3 +1,4 @@
+import { gpuReply } from './models';
 import { applyFilters, queryGroups } from './search';
 import type { AiSettings, FormatId, GradeId, LevelId, Material, StudyPlan, SubjectId } from '../types';
 import { CATALOG } from '../data/catalog';
@@ -127,6 +128,7 @@ export async function callChat(
     throw new Error('Заполните Base URL и модель в настройках внешней модели.');
   }
 
+  if (settings.baseUrl === 'webgpu:local') return gpuReply(messages);
   const endpoint = new URL(settings.baseUrl);
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname) && endpoint.protocol === 'http:';
   if (
@@ -235,7 +237,13 @@ export async function askAi(
   const rows = choices
     .slice(0, 16)
     .map((m) => ({ id: m.id, url: m.url, title: m.title, why: 'Из каталога · ' + m.org }));
-  if (settings.enabled && globalThis.navigator?.onLine !== false && rows.length) {
+  if (
+    settings.enabled &&
+    (globalThis.navigator?.onLine !== false ||
+      settings.baseUrl === 'webgpu:local' ||
+      settings.baseUrl.startsWith('http://127.0.0.1:')) &&
+    rows.length
+  ) {
     try {
       const reply = await callChat(
         settings,

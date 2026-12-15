@@ -113,6 +113,12 @@ try {
   await page.getByLabel('Числовой ответ').fill('33');
   await btn('Проверить').click();
   await page.getByText(/Верно. Задача/).waitFor();
+  await page.getByText('Песочница JavaScript', { exact: true }).click();
+  await btn('Выполнить код').click();
+  await page.getByText('1500', { exact: true }).waitFor();
+  await page.getByLabel('Код JavaScript').fill('typeof fetch + " " + typeof localStorage');
+  await btn('Выполнить код').click();
+  await page.getByText(/undefined undefined/).waitFor();
   await page.keyboard.press('Control+k');
   await page.locator('#catalog-query').waitFor();
   await page.setViewportSize({ width: 320, height: 780 });

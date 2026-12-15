@@ -1,3 +1,4 @@
+import { snapshot } from './profile';
 import { transfer, clearPartial } from './transfer';
 import { useSyncExternalStore } from 'react';
 import { resource } from './media';
@@ -41,6 +42,11 @@ export async function cachedFile(id: string, url: string) {
   return response.blob();
 }
 async function download(m: Material) {
+  if (
+    snapshot().prefs.wifi &&
+    (navigator as Navigator & { connection?: { type?: string } }).connection?.type !== 'wifi'
+  )
+    throw Error('wifi');
   const media = resource(m.url);
   if (!m.download || !media || !['pdf', 'mp4'].includes(media.kind)) throw Error('Источник не разрешил загрузку.');
   const blob = await transfer(m.url, m.id);

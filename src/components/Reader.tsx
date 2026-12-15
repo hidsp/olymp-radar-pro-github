@@ -73,6 +73,7 @@ function Embed({ media, id }: { media: Resource; id: string }) {
 }
 function Video({ id, url, finish }: { id: string; url: string; finish: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [pipError, setPipError] = useState(false);
   const [error, setError] = useState(false);
   function remember(v: HTMLVideoElement | null, force = false) {
     if (!v || !Number.isFinite(v.duration) || v.seeking) return;
@@ -106,7 +107,35 @@ function Video({ id, url, finish }: { id: string; url: string; finish: () => voi
         onPause={(e) => remember(e.currentTarget, true)}
         onEnded={finish}
         onError={() => setError(true)}
-      />
+      >
+        {id === 'orp-monopoly' && (
+          <track kind="captions" label="Русский" srcLang="ru" src="/lessons/monopoly.vtt" />
+        )}
+      </video>
+      {id === 'orp-monopoly' && (
+        <details>
+          <summary>Текст урока</summary>
+          <p>
+            При спросе P = 90 − Q и издержках 10Q + 100 прибыль равна 80Q − Q² − 100. Производная 80 − 2Q равна
+            нулю при Q = 40. Вторая производная отрицательна, поэтому это максимум. Цена равна 50.
+          </p>
+        </details>
+      )}
+      {document.pictureInPictureEnabled && (
+        <button
+          className="chip"
+          onClick={() => {
+            void (
+              document.pictureInPictureElement
+                ? document.exitPictureInPicture()
+                : ref.current?.requestPictureInPicture()
+            )?.catch(() => setPipError(true));
+          }}
+        >
+          Картинка в картинке
+        </button>
+      )}
+      {pipError && <small>Откройте воспроизведение и попробуйте снова.</small>}
       <div className="study-tools">
         <label>
           Скорость{' '}
@@ -172,8 +201,12 @@ export default function Reader({ material: m, open }: { material: Material; open
     try {
       if (offline) await removeFile(m.id);
       else await storeFile(m);
-    } catch {
-      setMessage('Не удалось изменить загрузку. Проверьте место, сеть и разрешения источника.');
+    } catch (e) {
+      setMessage(
+        e instanceof Error && e.message === 'wifi'
+          ? 'Wi-Fi не подтверждён. Настройка доступна в «Моём треке».'
+          : 'Не удалось изменить загрузку. Проверьте место, сеть и разрешения источника.',
+      );
     } finally {
       setBusy(false);
     }

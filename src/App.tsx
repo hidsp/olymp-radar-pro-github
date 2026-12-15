@@ -1,3 +1,5 @@
+import { useDiagnostics } from './components/Diagnostics';
+import { LocalModel } from './components/LocalModel';
 import { TutorSettings } from './components/Tutor';
 import { useReminders } from './components/Season';
 import { useClock } from './components/Dashboard';
@@ -79,6 +81,7 @@ const parseAiState = (value: unknown): AiSettings => {
 
 export default function App() {
   useReminders(CATALOG);
+  useDiagnostics();
   const [page, setPage] = useState<Page>(() => pageFromHash());
   const { theme, track, plan, prefs } = useProfile();
   const [writeError, setWriteError] = useState(false);
@@ -106,6 +109,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.paper = prefs.paper;
     document.documentElement.style.fontSize = prefs.size + '%';
     document.body.classList.toggle('focus-mode', prefs.focus);
   }, [theme, prefs]);
@@ -265,6 +269,11 @@ export default function App() {
         )}
         {page === 'about' && <AboutPage />}
       </main>
+      {page === 'track' && (
+        <section className="container desk">
+          <LocalModel ai={ai} set={setAi} />
+        </section>
+      )}
       <Footer onNavigate={goPage} />
       <nav className="phone-nav" aria-label="Быстрые переходы">
         {(['home', 'catalog', 'plan', 'track'] as const).map((id, i) => (

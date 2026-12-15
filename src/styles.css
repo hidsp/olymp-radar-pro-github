@@ -2640,3 +2640,20 @@ main > section.section,.card-grid .material-card {content-visibility:auto;contai
 @media(max-width:720px){
  .card-grid > *, .ai-home-settings,.plan-weeks > .week-card {animation:none}
 }
+.lab svg {display:block;width:min(100%,520px);margin-inline:auto}
+.lab input[type=range] {display:block;width:100%;margin-block:12px}
+.lab textarea {font:1rem/1.6 monospace}
+.lab output {overflow-wrap:anywhere;white-space:pre-wrap}
+:root[data-paper=sage]:not([data-theme=dark]) {--bg:#edf3e8;--surface:#f9fff6;--accent:#225c47;--accent-strong:#134733;--accent-soft:#d7e9dc;--line:#c8d6c5}
+:root[data-paper=blue]:not([data-theme=dark]) {--bg:#eef2fa;--surface:#fafbff;--accent:#394d97;--accent-strong:#253a84;--accent-soft:#e0e5fd;--line:#c8d1e5}
+.compare-row,.network {padding:12px 0;border-top:1px solid var(--line)}
+.compare-row button {max-width:100%;height:auto;white-space:normal;text-align:left}
+.network summary {cursor:pointer;padding:9px 0}
+.network>div {margin:14px 0 0 6px;border-left:1px solid var(--line-strong)}
+.network button {position:relative;display:block;margin:10px 0 0 20px;text-align:left;border:1px solid var(--line);padding:10px;background:var(--surface);color:var(--ink);cursor:pointer}
+.network button:before {content:'';position:absolute;left:-21px;top:50%;width:20px;border-top:1px solid var(--line-strong)}
+@media(min-width:850px) {
+ .drawer:has(.lesson-split) {width:min(1440px,100vw)}
+ .lesson-split {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+ .lesson-split>section {max-height:72dvh;overflow:auto;min-width:0;padding:6px}
+}

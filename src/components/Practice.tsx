@@ -1,3 +1,5 @@
+import { CodeLab } from './CodeLab';
+import { Graph } from './Graph';
 import { Tutor } from './Tutor';
 import { useEffect, useState } from 'react';
 import katex from 'katex';
@@ -9,7 +11,7 @@ import { SUBJECT_BY_ID } from '../data/taxonomy';
 import type { SubjectId } from '../types';
 const blank = { stars: false, mistakes: 0, solved: 0, review: day(), last: '' };
 export default function Practice({ open }: { open: (id: string) => void }) {
-  const { practice } = useProfile();
+  const { practice, lessons } = useProfile();
   const [mode, setMode] = useState('all'),
     [id, setId] = useState(problems[0].id);
   const [end, setEnd] = useState(0),
@@ -17,14 +19,32 @@ export default function Practice({ open }: { open: (id: string) => void }) {
   const [feedback, setFeedback] = useState(''),
     [input, setInput] = useState(''),
     [hint, setHint] = useState(0);
-  const list = problems.filter(
-    (p) =>
-      mode === 'all' ||
-      mode === p.subject ||
-      (mode === 'stars' && practice[p.id]?.stars) ||
-      (mode === 'errors' && practice[p.id]?.mistakes) ||
-      (mode === 'review' && practice[p.id]?.review <= day()),
-  );
+  const [variant, setVariant] = useState<string[]>([]);
+  function generate() {
+    const source = mode === 'mock' ? problems : list;
+    const pool = source.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    if (!pool.length) return;
+    setVariant(pool.slice(0, 3).map((p) => p.id));
+    setMode('mock');
+    select(pool[0].id);
+    setEnd(Date.now() + 900000);
+  }
+  const list =
+    mode === 'mock'
+      ? variant.map((id) => problems.find((p) => p.id === id)!)
+      : problems.filter(
+          (p) =>
+            mode === 'all' ||
+            (mode === 'done' && lessons[p.lesson]?.done) ||
+            mode === p.subject ||
+            (mode === 'stars' && practice[p.id]?.stars) ||
+            (mode === 'errors' && practice[p.id]?.mistakes) ||
+            (mode === 'review' && practice[p.id]?.review <= day()),
+        );
   const p = problems.find((x) => x.id === id) ?? problems[0];
   const row = practice[p.id] ?? blank;
   function select(id: string) {
@@ -69,6 +89,8 @@ export default function Practice({ open }: { open: (id: string) => void }) {
           Подборка{' '}
           <select value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="all">Все задачи</option>
+            <option value="done">По пройденным урокам</option>
+            {variant.length > 0 && <option value="mock">Мой вариант</option>}
             <option value="economics">Экономика</option>
             <option value="math">Математика</option>
             <option value="physics">Физика</option>
@@ -77,6 +99,9 @@ export default function Practice({ open }: { open: (id: string) => void }) {
             <option value="review">Пора повторить</option>
           </select>
         </label>
+        <button className="chip" disabled={!list.length} onClick={generate}>
+          Собрать вариант
+        </button>
         <button className="chip" onClick={() => setEnd(end ? 0 : Date.now() + 900000)}>
           {end ? 'Остановить таймер' : 'Пробник · 15 минут'}
         </button>
@@ -164,6 +189,8 @@ export default function Practice({ open }: { open: (id: string) => void }) {
           </details>
         </article>
       )}
+      <Graph />
+      <CodeLab />
     </section>
   );
 }

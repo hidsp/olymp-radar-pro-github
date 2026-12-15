@@ -1,3 +1,4 @@
+import { Compare } from '../components/Compare';
 import { Season } from '../components/Season';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -169,6 +170,7 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
       </div>
 
       <Season items={filtered} open={onOpenMaterial} />
+      <Compare open={onOpenMaterial} />
       <div className="filters">
         <div className="filter-row">
           <div className="field">

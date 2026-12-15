@@ -1,3 +1,4 @@
+import { Diagnostics } from '../components/Diagnostics';
 import { rollback, versions } from '../lib/live';
 import { downloadText } from '../lib/schedule';
 import { CATALOG, META } from '../data/catalog';
@@ -111,8 +112,8 @@ export function AboutPage() {
             <code> validate-urls.mjs</code> из корня проекта).
           </li>
           <li className="principle">
-            <b>Дедупликация:</b> повторяющиеся URL и карточки склеиваются при сборке; битые ссылки удаляются
-            скриптом валидации.
+            <b>Дедупликация:</b> повторяющиеся URL и карточки склеиваются при сборке; подозрительные ссылки
+            отмечаются скриптом валидации.
           </li>
           <li className="principle">
             <b>Обновление:</b> база пересобирается из свежих дампов olimpiada.ru и открытых каталогов платформ;
@@ -120,6 +121,7 @@ export function AboutPage() {
           </li>
         </ul>
       </section>
+      <Diagnostics />
     </div>
   );
 }

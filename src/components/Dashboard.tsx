@@ -1,3 +1,4 @@
+import { Exchange } from './Exchange';
 import { useState, lazy, Suspense, useEffect } from 'react';
 import { BY_ID } from '../data/catalog';
 import { SUBJECTS } from '../data/taxonomy';
@@ -69,6 +70,42 @@ export function Dashboard({ open }: { open: (id: string) => void }) {
           {prefs.size}%
         </label>
       </div>
+      <details>
+        <summary>Чтение и загрузки</summary>
+        <div className="study-tools">
+          <label>
+            <input
+              type="checkbox"
+              checked={prefs.split}
+              onChange={(e) => patch({ prefs: { ...prefs, split: e.target.checked } })}
+            />{' '}
+            Теория и задачи рядом
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={prefs.wifi}
+              onChange={(e) => patch({ prefs: { ...prefs, wifi: e.target.checked } })}
+            />{' '}
+            Загружать уроки только по Wi-Fi
+          </label>
+          <label>
+            Оформление{' '}
+            <select
+              value={prefs.paper}
+              onChange={(e) => patch({ prefs: { ...prefs, paper: e.target.value as typeof prefs.paper } })}
+            >
+              <option value="classic">Бумага</option>
+              <option value="sage">Шалфей</option>
+              <option value="blue">Индиго</option>
+            </select>
+          </label>
+        </div>
+        <p>
+          Если браузер не определяет тип подключения, режим Wi-Fi блокирует скачивание. На узком экране задачи
+          появятся под уроком.
+        </p>
+      </details>
       {show && (
         <Suspense fallback="Открываем задачи…">
           <Practice open={open} />
@@ -150,6 +187,7 @@ export function Dashboard({ open }: { open: (id: string) => void }) {
           </div>
         ))}
       </details>
+      <Exchange />
     </section>
   );
 }

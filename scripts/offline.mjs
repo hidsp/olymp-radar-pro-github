@@ -3,12 +3,13 @@ import { createHash } from 'node:crypto';
 const worker = readFileSync('scripts/worker.js', 'utf8');
 const paths = [
   'index.html',
+  'lessons/monopoly.vtt',
   'manifest.webmanifest',
   'favicon.svg',
   'icon-192.png',
   'icon-512.png',
   ...readdirSync('dist/assets')
-    .filter((path) => !path.endsWith('.ttf') && !path.endsWith('.woff'))
+    .filter((path) => !path.startsWith('optional-llm') && !path.endsWith('.ttf') && !path.endsWith('.woff'))
     .sort()
     .map((f) => 'assets/' + f),
 ];

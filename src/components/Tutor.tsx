@@ -20,7 +20,11 @@ export function Tutor({
   async function explain() {
     setBusy(true);
     try {
-      if (!ai?.enabled || !navigator.onLine) throw Error();
+      if (
+        !ai?.enabled ||
+        (!navigator.onLine && ai.baseUrl !== 'webgpu:local' && !ai.baseUrl.startsWith('http://127.0.0.1:'))
+      )
+        throw Error();
       const text = await callChat(
         ai,
         [

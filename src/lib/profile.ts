@@ -15,6 +15,8 @@ const text = z.string().max(100000);
 const stamp = z.iso.datetime({ offset: true });
 const item = z.strictObject({ id, status: z.enum(['planned', 'active', 'done']), note: text, addedAt: stamp });
 export const planSchema = z.strictObject({
+  budget: z.int().min(2).max(86).optional(),
+  schoolHours: z.int().min(0).max(70).optional(),
   start: z.iso.date().optional(),
   deadline: z.iso.date().optional(),
   completed: z.array(z.int().min(0).max(103)).max(104).optional(),
@@ -69,8 +71,14 @@ const schema = z.strictObject({
     )
     .default({}),
   prefs: z
-    .strictObject({ size: z.int().min(90).max(130), focus: z.boolean() })
-    .default({ size: 100, focus: false }),
+    .strictObject({
+      size: z.int().min(90).max(130),
+      focus: z.boolean(),
+      split: z.boolean().default(false),
+      wifi: z.boolean().default(false),
+      paper: z.enum(['classic', 'sage', 'blue']).default('classic'),
+    })
+    .default({ size: 100, focus: false, split: false, wifi: false, paper: 'classic' }),
   reminders: z.array(id).default([]),
   theme: z.enum(['light', 'dark']),
   track: z.record(id, item).refine((rows) => Object.entries(rows).every(([key, v]) => key === v.id)),

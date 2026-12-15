@@ -1,3 +1,7 @@
+import { BY_ID } from '../data/catalog';
+import { Connections } from './Connections';
+import { useProfile } from '../lib/profile';
+const SidePractice = lazy(() => import('./Practice'));
 import archiveYears from '../data/archive-years.json';
 import { lazy, Suspense } from 'react';
 import { resource } from '../lib/media';
@@ -35,6 +39,7 @@ export function DetailPanel({
   onSetStatus,
   onSetNote,
 }: Props) {
+  const { prefs } = useProfile();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [copied, copy] = useCopy();
@@ -119,7 +124,17 @@ export function DetailPanel({
 
           {resource(material.url) && (
             <Suspense fallback="Открываем урок…">
-              <Reader material={material} open={onLesson} />
+              <div className={prefs.split ? 'lesson-split' : ''}>
+                <Reader material={material} open={onLesson} />
+                {prefs.split && (
+                  <SidePractice
+                    open={(id) => {
+                      const target = BY_ID.get(id);
+                      if (target) onLesson(target);
+                    }}
+                  />
+                )}
+              </div>
             </Suspense>
           )}
           {!personal && (
@@ -140,6 +155,7 @@ export function DetailPanel({
               <div className="detail-section">
                 <h3>Описание</h3>
                 <p>{material.desc}</p>
+                <Connections material={material} open={onLesson} />
                 {years.length > 0 && (
                   <div className="study-tools">
                     <strong>Архив по годам · Олимпиада.ру</strong>

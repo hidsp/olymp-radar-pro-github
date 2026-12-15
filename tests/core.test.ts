@@ -116,3 +116,10 @@ test('concept search links market participants to indirect taxes', () => {
       .some((m) => m.id === 'orp-market'),
   );
 });
+import { seal, unseal } from '../src/lib/privateShare';
+test('encrypted invitations reject a different group password', async () => {
+  const plan = buildPlan({ subject: 'math', grade: '10', level: 'basic', weeks: 4, hours: 4 }, CATALOG);
+  const token = await seal(plan, 'test group 12345');
+  assert.deepEqual(await unseal(token, 'test group 12345'), plan);
+  await assert.rejects(unseal(token, 'wrong password'));
+});
