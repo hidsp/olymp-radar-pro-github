@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
@@ -105,7 +106,7 @@ fun openUrl(s:Study,url:String){
 }
 @Composable fun Home(s:Study,gate:Gate){
     val sections=listOf("Обзор","Задачи","План","Тьютор","Профиль")
-    val icons=listOf(Icons.Default.Search,Icons.Default.Edit,Icons.Default.DateRange,Icons.Default.Send,Icons.Default.Person)
+    val icons=listOf(Icons.Default.Search,Icons.Default.Edit,Icons.Default.DateRange,Icons.AutoMirrored.Filled.Send,Icons.Default.Person)
     val last=s.data.section("visits").let{v->v.keysList().maxByOrNull{v.optString(it)}?.let{s.byId[it]}}
     val m=s.current
     BackHandler(m!=null||s.page!=0){if(m!=null)s.current=null else s.page=0}
@@ -162,7 +163,8 @@ fun openUrl(s:Study,url:String){
     var filter by remember{mutableStateOf("Все")}
     var grade by remember{mutableStateOf("")}
     val track=s.data.section("track")
-    val found=remember(s.query,s.sub,grade,filter,s.disk.value,s.revision){
+    val snapshot by s.disk.collectAsState()
+    val found=remember(s.query,s.sub,grade,filter,snapshot,s.revision){
         s.items.filter{m->
             (s.sub==""||s.sub==m.getString("subject")) &&
             (grade==""||m.optJSONArray("grades")?.toString()?.contains("\"$grade\"")==true) &&
