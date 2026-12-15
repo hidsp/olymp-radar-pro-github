@@ -21,3 +21,7 @@ apps/android/app/src/main/assets/
 apps/**/bin/
 apps/**/obj/
 apps/desktop/assets.zip
+/sample.json
+/desktop-transfer.json
+/smoke.log
+/package/

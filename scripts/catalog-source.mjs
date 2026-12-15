@@ -1,0 +1,10 @@
+import 'tsx/esm';
+import { readFileSync } from 'node:fs';
+const { CATALOG, META, SUBJECT_COUNTS, parseDeadline } = await import('../src/data/catalog.ts');
+const { mergeLive, parseItems } = await import('../src/lib/live.ts');
+const { SUBJECTS, FORMATS } = await import('../src/data/taxonomy.ts');
+const raw = JSON.parse(readFileSync(new URL('../public/data/catalog-live.json', import.meta.url), 'utf8'));
+const live = parseItems(raw.items);
+if (!Array.isArray(raw.items) || live.length !== raw.items.length) throw Error('Некорректный файл каталога');
+mergeLive(live);
+export { CATALOG, META, SUBJECT_COUNTS, parseDeadline, SUBJECTS, FORMATS };

@@ -1,12 +1,10 @@
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
-import { CATALOG, META, parseDeadline } from '../src/data/catalog';
+import { CATALOG, META, parseDeadline, SUBJECTS, FORMATS } from './catalog-source.mjs';
 import { day } from '../src/lib/schedule';
-import { mergeLive, parseItems } from '../src/lib/live';
 import { problems } from '../src/data/problems';
 import { TOPICS } from '../src/data/curriculum';
-import { SUBJECTS, FORMATS, LEVELS } from '../src/data/taxonomy';
+import { LEVELS } from '../src/data/taxonomy';
 const dir = process.argv[2] ?? 'dist/data';
-mergeLive(parseItems(JSON.parse(readFileSync('public/data/catalog-live.json', 'utf8')).items));
 mkdirSync(dir, { recursive: true });
 writeFileSync(
   dir + '/learning.json',

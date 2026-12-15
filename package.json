@@ -24,6 +24,7 @@
     "lint": "oxlint src tests scripts/offline.mjs scripts/worker.js",
     "test": "node --import tsx --test tests/*.test.ts",
     "e2e": "node tests/browser.mjs",
+    "test:panels": "npm run export:learning && node apps/desktop/prepare.mjs && node --import tsx apps/desktop/sample.ts && bash apps/android/prepare.sh && node tests/panels.mjs",
     "audit:web": "lhci autorun --config=lighthouserc.cjs",
     "staging": "npm run build && npm run e2e && npm run audit:web",
     "archives": "node --import tsx scripts/archives.mjs",

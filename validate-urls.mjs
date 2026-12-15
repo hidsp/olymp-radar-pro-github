@@ -3,7 +3,7 @@
  * Автономная валидация URL базы OlympRadar Pro.
  * Запуск: node validate-urls.mjs  (или npm run validate)
  *
- * Извлекает все http(s)-URL из src/data/*.ts, дедуплицирует, проверяет их параллельно (10 воркеров),
+ * Читает все внешние адреса из итогового каталога, дедуплицирует, проверяет их параллельно (10 воркеров),
  * делает HEAD, при 405/403/000 — GET, при сетевой ошибке — один ретрай.
  *
  * Классификация:
@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]):/, '$1:'));
-const DATA_DIR = path.join(ROOT, 'src', 'data');
+import { CATALOG } from './scripts/catalog-source.mjs';
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 const CONCURRENCY = 10;
@@ -30,14 +30,12 @@ const ACCEPT_STATUSES = [];
 
 function extractUrls() {
   const urls = new Set();
-  for (const file of fs.readdirSync(DATA_DIR).filter((f) => f.endsWith('.ts'))) {
-    const text = fs.readFileSync(path.join(DATA_DIR, file), 'utf8');
-    for (const match of text.matchAll(/https?:\/\/[^\s'"`)]+/g)) {
-      urls.add(match[0].replace(/[.,;]+$/, ''));
-    }
+  for (const m of CATALOG) {
+    if (m.url.startsWith('/lessons/')) {
+      if (!fs.existsSync(path.join(ROOT, 'public', m.url))) throw Error('Нет локального файла ' + m.id);
+    } else if (['https:', 'http:'].includes(new URL(m.url).protocol)) urls.add(m.url);
+    else throw Error('Некорректный адрес ' + m.id);
   }
-  const live=JSON.parse(fs.readFileSync(path.join(ROOT,'public/data/catalog-live.json'),'utf8'));
-  for(const item of live.items)if(item.url.startsWith('https://'))urls.add(item.url);
   return [...urls].sort();
 }
 

@@ -2,7 +2,22 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } });
+let upgrade = false;
+const nextWorker = (await readFile('dist/sw.js', 'utf8')).replace(/^const build=[^;]+;/, 'const build="qa-upgrade";');
+const server = await preview({
+  preview: { host: '127.0.0.1', port: 4173, strictPort: true },
+  plugins: [{
+    name: 'simulate-next-shell',
+    configurePreviewServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (!upgrade || request.url !== '/sw.js') return next();
+        response.setHeader('content-type', 'text/javascript');
+        response.setHeader('cache-control', 'no-store');
+        response.end(nextWorker);
+      });
+    },
+  }],
+});
 let browser;
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -125,6 +140,29 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'catalog overflow');
   assert.deepEqual(errors, []);
   console.log('profile, offline search, planner OK');
+
+  upgrade = true;
+  await context.setOffline(false);
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting?.state === 'installed');
+  assert.equal(await page.evaluate(async () => (await caches.keys()).filter(k=>k.startsWith('orp-shell-')).length), 2);
+  await page.close();
+  const next = await context.newPage();
+  next.setDefaultTimeout(12000);
+  next.on('pageerror', (err) => errors.push(err.message));
+  await context.setOffline(true);
+  await next.goto(root + '#/track');
+  await next.waitForFunction(async () => {
+    const versions = (await caches.keys()).filter(k => k.startsWith('orp-shell-'));
+    return versions.length === 1 && versions[0] === 'orp-shell-qa-upgrade';
+  });
+  assert.equal(await next.evaluate(async () => (await (await caches.open('orp-library-v1')).keys()).length), 2);
+  await next.getByRole('button', { name: /^PDF ·/ }).click();
+  await next.getByText('2 / 2', { exact: true }).waitFor();
+  await next.waitForFunction(() => document.querySelector('canvas')?.width > 400);
+  assert.equal(await next.getByLabel('Конспект урока').inputValue(), 'Налоговый клин');
+  assert.deepEqual(errors, []);
+  console.log('service worker upgrade preserves both downloads and lesson progress OK');
 } finally {
   await browser?.close();
   server.httpServer.close();
