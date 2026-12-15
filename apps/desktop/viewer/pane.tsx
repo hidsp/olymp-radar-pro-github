@@ -1,0 +1,125 @@
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { decode, snapshot, save, recordLesson, useProfile, setPlan, visit, setTrack } from '../../../src/lib/profile';
+import { BY_ID, CATALOG } from '../../../src/data/catalog';
+import { mergeLive } from '../../../src/lib/live';
+import { lessons } from '../../../src/data/lessons';
+import { refreshLibrary } from '../../../src/lib/downloads';
+import { Dashboard, useClock } from '../../../src/components/Dashboard';
+import { Library } from '../../../src/components/Library';
+import { Season, useReminders } from '../../../src/components/Season';
+import { Compare } from '../../../src/components/Compare';
+import { TutorSettings } from '../../../src/components/Tutor';
+import { LocalModel } from '../../../src/components/LocalModel';
+import { PlanPage } from '../../../src/pages/PlanPage';
+import { resource } from '../../../src/lib/media';
+import { Share } from '../../../src/components/Share';
+import type { Material, AiSettings } from '../../../src/types';
+import '@fontsource-variable/golos-text';
+import '../../../src/styles.css';
+import './pane.css';
+
+const Reader=lazy(()=>import('../../../src/components/Reader'));
+const Practice=lazy(()=>import('../../../src/components/Practice'));
+const host=(window as any).chrome?.webview;
+const send=(kind:string,data:unknown=null)=>host?.postMessage({kind,data});
+const open=(id:string)=>send('open',id);
+const input=await (await fetch('/data/learning.json')).json();
+mergeLive(input.items);
+void refreshLibrary();
+function Pane(){
+  const p=useProfile();
+  const [active,select]=useState<Material>(lessons[0]);
+  const [page,go]=useState('read');
+  const [ready,start]=useState(false);
+  const [ai,setAi]=useState<AiSettings>({baseUrl:'',apiKey:'',model:'',enabled:false});
+  const [split,side]=useState(false);
+  useClock(ready && page!=='profile');
+  useReminders(CATALOG);
+  useEffect(()=>{
+    async function receive({data:c}:MessageEvent){
+      try{
+        switch(c.kind){
+          case 'init':
+          case 'import':{
+            const next=c.data?decode(c.data,snapshot()):snapshot();
+            save(next,true);start(true);
+            if(c.kind==='import')send('status','Профиль восстановлен');
+            break;
+          }
+          case 'show':go(c.data);break;
+          case 'split':side(v=>!v);break;
+          case 'select':{
+            const m=BY_ID.get(c.data);
+            if(m){select(m);visit(m.id);go('read')}
+            break;
+          }
+          case 'bookmark':{
+            const track={...snapshot().track};
+            const id=c.data;
+            if(!BY_ID.has(id))break;
+            if(track[id])delete track[id];
+            else track[id]={id,status:'planned',addedAt:new Date().toISOString(),note:''};
+            setTrack(track);
+            break;
+          }
+          case 'note':recordLesson(c.id,{note:c.data});break;
+          case 'sample':{
+            const a=decode(c.data);
+            send('sample',a);break;
+          }
+        }
+      }catch{send('status','Не удалось прочитать данные. Выполните проверку JSON.')}
+    }
+    host?.addEventListener('message',receive);
+    send('ready');
+    if(!host)start(true);
+    return ()=>host?.removeEventListener('message',receive);
+  },[]);
+  useEffect(()=>{if(ready)send('profile',p)},[ready,p]);
+  useEffect(()=>{
+    document.documentElement.style.fontSize=p.prefs.size+'%';
+    document.documentElement.dataset.theme='dark';
+    if(ready)send('active',{id:active.id,title:active.title});
+  },[active,ready,p.prefs.size]);
+  useEffect(()=>{
+    function keys(e:KeyboardEvent){
+      if(e.ctrlKey && ['k','s','j','b'].includes(e.key.toLowerCase())){
+        e.preventDefault();send('key',e.key.toLowerCase())
+      }
+    }
+    document.addEventListener('keydown',keys);
+    return ()=>document.removeEventListener('keydown',keys)
+  },[]);
+  if(!ready)return <p>Открываем библиотеку…</p>;
+  const m=active;
+  const choose=(row:Material)=>{select(row);visit(row.id);go('read')};
+  const years:number[]=input.archives[m.id]??[];
+  const more=CATALOG.filter(r=>r.id!==m.id && r.subject===m.subject).slice(0,5);
+  return <TutorSettings.Provider value={ai}>
+    <Suspense fallback={<p>Загружаем инструменты…</p>}>
+      {page==='read'&&<div className={split?'split':''}>
+        <article>
+          <div className="source">{m.org}　/　{m.checkedAt}</div>
+          <h1>{m.title}</h1>
+          <p>{m.desc}</p>
+          {resource(m.url)?<Reader key={m.id} material={m} open={choose}/>:<>
+            <button className="chip" onClick={()=>send('source',m.id)}>Перейти к источнику ↗</button>
+            <p>{m.status}</p>
+            <div className="study-tools">{years.map(y=><button key={y} className="chip" onClick={()=>send('year',{id:m.id,year:y})}>{y}</button>)}</div>
+            <h2>По этой теме</h2>{more.map(row=><button key={row.id} className="result" onClick={()=>open(row.id)}>{row.title}</button>)}
+          </>}
+          <small>{m.license||'Правообладатель указан на сайте источника'} · {m.access}</small>
+        </article>
+        {split&&<article><Practice open={open}/></article>}
+      </div>}
+      {page==='tasks'&&<Practice open={open}/>}
+      {page==='plan'&&<PlanPage key={p.plan?.subject} plan={p.plan} onSetPlan={setPlan} ai={ai} onSetAi={setAi} onOpenCatalog={x=>send('find',x.query||'')}/>}
+      {page==='season'&&<><h1>Календарь</h1><Season items={CATALOG} open={open}/><Compare open={open}/></>}
+      {page==='library'&&<Library open={choose}/>}
+      {page==='profile'&&<><h1>Мой прогресс</h1><Dashboard open={open}/><LocalModel ai={ai} set={setAi}/>
+        <Share data={{kind:'list',name:'Мой трек',ids:Object.keys(p.track).slice(0,200)}}/></>}
+    </Suspense>
+  </TutorSettings.Provider>;
+}
+createRoot(document.getElementById('root')!).render(<Pane/>);

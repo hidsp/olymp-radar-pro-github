@@ -1,0 +1,67 @@
+name: Windows native
+on:
+  push:
+    branches: ['codex/offline-learning']
+    paths: ['apps/desktop/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Package local lesson modules
+        run: |
+          npm ci
+          npm run export:learning
+          node apps/desktop/prepare.mjs
+          node --import tsx apps/desktop/sample.ts
+          [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/apps/desktop/dist","$PWD/apps/desktop/assets.zip")
+      - name: Compile WPF
+        run: dotnet publish apps/desktop/OlympRadar.csproj -c Release -r win-x64 --self-contained true -o package
+      - name: Test standalone EXE and transfer
+        run: |
+          New-Item -ItemType Directory -Path releases
+          Copy-Item package/OlympRadar.exe releases/
+          if ((Get-Item releases/OlympRadar.exe).Length -ge 100MB) { throw "Git size limit" }
+          $app=Start-Process -FilePath "$PWD/releases/OlympRadar.exe" -ArgumentList '--smoke' -PassThru
+          if (-not $app.WaitForExit(95000)) { $app.Kill(); throw "Timeout" }
+          if (Test-Path smoke.log) { Get-Content smoke.log }
+          if ($app.ExitCode -ne 0) { throw "Smoke failure $($app.ExitCode)" }
+          node --import tsx scripts/check-transfer.ts desktop-transfer.json
+          if ($LASTEXITCODE -ne 0) { throw "Schema mismatch" }
+          Get-FileHash releases/OlympRadar.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-tested
+          path: releases/OlympRadar.exe
+          if-no-files-found: error
+  save:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/offline-learning'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-tested
+          path: releases
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f releases/OlympRadar.exe
+          git commit -m "Store verified Windows EXE from $GITHUB_SHA"
+          git push origin HEAD:codex/offline-learning

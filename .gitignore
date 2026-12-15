@@ -20,3 +20,4 @@ apps/**/build/
 apps/android/app/src/main/assets/
 apps/**/bin/
 apps/**/obj/
+apps/desktop/assets.zip

@@ -1,0 +1,20 @@
+:root,:root[data-theme=dark]{color-scheme:dark;--bg:#181a20;--surface:#22252d;--surface-soft:#22252d;--line:#343842;--accent:#a3b2ff;--accent-strong:#c0c9ff;--muted:#a5adbf;--ink:#eef0f6;--ink-soft:#c7cddd;--font-body:"Segoe UI Variable","Segoe UI",sans-serif}
+body {margin:0;padding:0!important;background:#181a20;color:#eef0f6;font-family:var(--font-body)}
+#root{margin:auto;padding:24px;min-width:0;max-width:1450px}
+#root .container{width:100%;margin:0;padding:0}
+#root h1,#root h2,#root h3{font-family:var(--font-body);letter-spacing:-.02em;line-height:1.28;margin:10px 0 16px}
+#root h1{font-size:clamp(23px,3vw,34px)}
+#root h2{font-size:20px}
+#root p{font-size:15px;line-height:1.6;color:#c3cada;margin:14px 0}
+#root :is(.desk,.lab,.lesson,.season,.section,.plan-layout){margin:12px 0;padding:12px;min-width:0;max-width:100%;border-radius:8px}
+#root .plan-layout{display:block}
+#root .btn-primary{background:#98aaff;color:#12172b}
+#root .chip,#root .btn,#root input,#root select{border-radius:7px;max-width:100%;white-space:normal;height:auto;min-height:32px}
+#root .lesson textarea{display:none}
+#root .lesson label:has(textarea){display:none}
+#root .study-tools{gap:7px}
+.source{color:#99a9d2;font-size:12px;letter-spacing:.04em}
+.result{display:block;width:100%;text-align:left;color:#c4cffa;background:transparent;border:none;border-bottom:1px solid #343842;padding:13px 0;cursor:pointer}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.split article {min-width:0;max-height:calc(100vh - 55px);overflow:auto}
+@media(max-width:680px){#root{padding:14px}.split{grid-template-columns:minmax(0,1fr)}}
