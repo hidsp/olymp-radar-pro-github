@@ -1,0 +1,60 @@
+name: Android native
+on:
+  push:
+    branches: ['codex/offline-learning']
+    paths: ['apps/android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && bash apps/android/prepare.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: yes | head -n 50 | sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile and check
+        working-directory: apps/android
+        run: |
+          gradle wrapper --gradle-version 8.10.2
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --console plain
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          cp "$apk" OlympRadar-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-tested
+          path: apps/android/OlympRadar-debug.apk
+          if-no-files-found: error
+  save:
+    needs: compile
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/offline-learning'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-tested
+          path: releases
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f releases/OlympRadar-debug.apk
+          git commit -m "Store verified debug APK from $GITHUB_SHA"
+          git push origin HEAD:codex/offline-learning

@@ -13,3 +13,10 @@ native/build/
 *.jks
 native/keystore/
 .lighthouseci/
+.gradle/
+.kotlin/
+local.properties
+apps/**/build/
+apps/android/app/src/main/assets/
+apps/**/bin/
+apps/**/obj/

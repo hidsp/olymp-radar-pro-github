@@ -1,0 +1,157 @@
+package pro.radar.study
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.webkit.WebView
+import android.content.Intent
+import androidx.compose.runtime.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import java.time.LocalDate
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+
+@Composable fun Qr(s:Study){
+    val url=s.showQR
+    val code=remember(url){runCatching{
+        val matrix=QRCodeWriter().encode(url,BarcodeFormat.QR_CODE,640,640)
+        val pixels=IntArray(640*640){if(matrix[it%640,it/640])android.graphics.Color.BLACK else android.graphics.Color.WHITE}
+        Bitmap.createBitmap(pixels,640,640,Bitmap.Config.ARGB_8888)
+    }.getOrNull()}
+    AlertDialog(onDismissRequest={s.showQR=""},title={Text("Поделиться")},
+        text={if(code!=null)Image(code.asImageBitmap(),"QR") else Text("Длинная ссылка доступна через меню отправки")},
+        confirmButton={Option("Отправить"){
+            val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,url)
+            s.app.startActivity(Intent.createChooser(send,"Поделиться").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }},dismissButton={Option("Закрыть"){s.showQR=""}})
+}
+@SuppressLint("SetJavaScriptEnabled")
+@Composable fun Formula(tex:String){
+    AndroidView(factory={ctx->WebView(ctx).apply{
+        settings.javaScriptEnabled=true
+        settings.blockNetworkLoads=true
+        settings.allowContentAccess=false
+        settings.allowFileAccess=false
+        loadDataWithBaseURL("file:///android_asset/","""<meta name="viewport" content="width=device-width">
+        <link rel="stylesheet" href="katex.min.css"><script src="katex.min.js"></script>
+        <div id="f"></div><script>katex.render(${Obj.quote(tex).replace("<","\\u003c")},document.getElementById("f"),{throwOnError:false})</script>""","text/html","UTF-8",null)
+    }},modifier=Modifier.fillMaxWidth().height(78.dp))
+}
+@Composable fun Practice(s:Study){
+    val records=s.data.section("practice")
+    var order by remember{mutableStateOf(s.db.rows("problems"))}
+    var index by remember{mutableIntStateOf(0)}
+    Strip {
+        Option("Пробник"){order=order.shuffled();index=0;s.timer=1800}
+        Option("Ошибки"){order=order.sortedByDescending{records.optJSONObject(it.id)?.optInt("mistakes")?:0};index=0}
+        Option("★"){order=order.sortedByDescending{records.optJSONObject(it.id)?.optBoolean("stars")==true};index=0}
+    }
+    val m=order[index]
+    key(m.id){
+        var input by remember{mutableStateOf("")}
+        var hints by remember{mutableIntStateOf(0)}
+        var result by remember{mutableStateOf("")}
+        var reveal by remember{mutableStateOf(false)}
+        val r=records.optJSONObject(m.id)?:Obj("""{"stars":false,"mistakes":0,"solved":0,"last":""}""").put("review",LocalDate.now().toString())
+        Text("${index+1} / ${order.size}   ·   "+m.getString("topic"),style=MaterialTheme.typography.headlineSmall)
+        Formula(m.getString("formula"))
+        Text(m.getString("question"))
+        Field(input,"Числовой ответ"){input=it.take(100)}
+        Strip {
+            Option("Проверить"){
+                val n=input.trim().replace(',','.').toDoubleOrNull()
+                if(n!=null && n.isFinite()){
+                    val ok=kotlin.math.abs(m.getDouble("answer")-n)<1e-6
+                    result=if(ok)"Верно!" else "Попробуй ещё раз"
+                    val k=if(ok)"solved" else "mistakes"
+                    r.put(k,r.getInt(k)+1).put("last",input).put("review",LocalDate.now().plusDays(if(ok)7L else 1L).toString())
+                    records.put(m.id,r);s.save()
+                }else result="Введи число"
+            }
+            Option("Подсказка"){hints=minOf(hints+1,m.getJSONArray("hints").length())}
+            Option(if(r.getBoolean("stars"))"★" else "☆"){records.put(m.id,r.put("stars",!r.getBoolean("stars")));s.save()}
+        }
+        Text(result)
+        repeat(hints){Text(m.getJSONArray("hints").getString(it))}
+        Option(if(reveal)"Скрыть" else "Решение"){reveal=!reveal}
+        if(reveal)Text(m.getString("solution"))
+        s.byId[m.optString("lesson")]?.let { Tile(s,it) }
+        Text("Ошибок: "+r.getInt("mistakes")+" · Повторение "+r.getString("review"))
+        Option("Дальше →"){index=(index+1)%order.size}
+    }
+}
+@Composable fun Planner(s:Study){
+    val plans=s.data.section("plans")
+    var subject by remember{mutableStateOf(s.data.optJSONObject("plan")?.optString("subject")?:"economics")}
+    val chosen=s.subjects.find{it.id==subject}?:s.subjects.first()
+    var goal by remember{mutableStateOf("")}
+    var weeks by remember{mutableIntStateOf(4)}
+    Strip{s.subjects.forEach{item->FilterChip(item.id==subject,{subject=item.id},{Text(item.getString("short")+(if(plans.has(item.id))" •" else ""))})}}
+    Field(goal,"Целевая олимпиада"){goal=it.take(120)}
+    Strip{listOf(2,4,8,12).forEach{n->FilterChip(weeks==n,{weeks=n},{Text("$n нед.")})}}
+    val p=plans.optJSONObject(subject)
+    if(p==null)Option("Составить план"){
+        val fresh=route(s.db,chosen,weeks,goal)
+        plans.put(subject,fresh);s.data.put("plan",fresh);s.save()
+    }else{
+        Text(p.title+" · "+p.optString("goal"),style=MaterialTheme.typography.titleLarge)
+        Option("Поделиться · QR"){s.showQR=share(Obj().put("kind","plan").put("plan",p))}
+        val completed=p.optJSONArray("completed")?:JSONArray()
+        val done=(0 until completed.length()).map{completed.getInt(it)}.toMutableSet()
+        val start=LocalDate.parse(p.optString("start",LocalDate.now().toString()))
+        var upcoming=LocalDate.now()
+        p.rows("tasks").forEachIndexed{i,t->
+            val date=start.plusWeeks(i.toLong())
+            val due=if(i in done)date else maxOf(date,upcoming).also{upcoming=it.plusDays(1)}
+            Card(Modifier.fillMaxWidth()){
+                Column(Modifier.padding(14.dp)){
+                    Text(due.toString(),style=MaterialTheme.typography.labelLarge)
+                    Text(t.title,style=MaterialTheme.typography.titleMedium)
+                    val a=t.getJSONArray("actions")
+                    repeat(a.length()){Text("· "+a.getString(it))}
+                    val ids=t.getJSONArray("materialIds")
+                    repeat(ids.length()){n->s.byId[ids.getString(n)]?.let{m->TextButton(onClick={s.open(m)}){Text(m.title)}}}
+                    Strip{
+                        Option(if(i in done)"✓ Пройдено" else "Завершить"){
+                            if(!done.add(i))done.remove(i)
+                            p.put("completed",JSONArray(done));s.data.put("plan",p);s.save()
+                        }
+                        Option("Скачать"){repeat(ids.length()){n->s.byId[ids.getString(n)]?.let{s.queue(it)}}}
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable fun Tutor(s:Study,last:Obj?){
+    val scope=rememberCoroutineScope()
+    var query by remember{mutableStateOf("")}
+    var token by remember{mutableStateOf("")}
+    var answer by remember{mutableStateOf("")}
+    var hits by remember{mutableStateOf(listOf<Obj>())}
+    var context by remember{mutableStateOf(false)}
+    Text("Поиск работает на устройстве. С ключом запрос и заголовки с описаниями отправляются в OpenAI.")
+    Field(query,"Разобрать тему"){query=it.take(3000)}
+    if(last!=null)FilterChip(context,{context=!context},{Text("Учесть урок · "+last.title)})
+    Secret(token,"API-ключ на этот сеанс"){token=it.trim()}
+    Option("Разобрать"){
+        val terms=query.lowercase().split(Regex("[^а-яёa-z0-9]+")).filter{it.length>2}.map{it.take(5)}
+        hits=(listOfNotNull(last?.takeIf{context})+s.items.map{m->m to terms.count{s.index[m.id]!!.contains(it)}}
+            .filter{it.second>0}.sortedByDescending{it.second}.map{it.first}).distinctBy{it.id}.take(5)
+        val local=if(hits.isEmpty())"Попробуй указать тему точнее" else "В каталоге · "+hits.first().optString("desc")
+        answer=local
+        if(token!="")scope.launch{
+            val q=query;val rows=hits;val secret=token
+            answer=runCatching{withContext(Dispatchers.IO){ask(q,rows,secret)}}.getOrDefault(local)
+        }
+    }
+    Text(answer)
+    hits.forEach{Tile(s,it)}
+}
