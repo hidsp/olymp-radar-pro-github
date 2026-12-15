@@ -26,6 +26,7 @@
 
 ```bash
 npm ci
+npx playwright install chromium
 bash apps/android/prepare.sh
 cd apps/android
 gradle wrapper --gradle-version 8.10.2

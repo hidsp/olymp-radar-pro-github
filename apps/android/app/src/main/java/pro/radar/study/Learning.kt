@@ -1,8 +1,6 @@
 package pro.radar.study
 
-import android.annotation.SuppressLint
 import android.graphics.Bitmap
-import android.webkit.WebView
 import android.content.Intent
 import androidx.compose.runtime.*
 import androidx.compose.foundation.*
@@ -11,7 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.graphics.ColorFilter
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import java.time.LocalDate
@@ -32,17 +30,16 @@ import com.google.zxing.qrcode.QRCodeWriter
             s.app.startActivity(Intent.createChooser(send,"Поделиться").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }},dismissButton={Option("Закрыть"){s.showQR=""}})
 }
-@SuppressLint("SetJavaScriptEnabled")
-@Composable fun Formula(tex:String){
-    AndroidView(factory={ctx->WebView(ctx).apply{
-        settings.javaScriptEnabled=true
-        settings.blockNetworkLoads=true
-        settings.allowContentAccess=false
-        settings.allowFileAccess=false
-        loadDataWithBaseURL("file:///android_asset/","""<meta name="viewport" content="width=device-width">
-        <link rel="stylesheet" href="katex.min.css"><script src="katex.min.js"></script>
-        <div id="f"></div><script>katex.render(${Obj.quote(tex).replace("<","\\u003c")},document.getElementById("f"),{throwOnError:false})</script>""","text/html","UTF-8",null)
-    }},modifier=Modifier.fillMaxWidth().height(78.dp))
+@Composable fun Formula(s:Study,m:Obj){
+    val tex=m.getString("formula")
+    val image=remember(m.id){
+        runCatching { s.app.assets.open("math/"+m.id+".png").use{
+            android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap()
+        } }.getOrNull()
+    }
+    if(image==null)Text(tex)
+    else Image(image,"Формула · "+tex,Modifier.fillMaxWidth().height(62.dp),
+        colorFilter=ColorFilter.tint(MaterialTheme.colorScheme.onSurface))
 }
 @Composable fun Practice(s:Study){
     val records=s.data.section("practice")
@@ -61,7 +58,7 @@ import com.google.zxing.qrcode.QRCodeWriter
         var reveal by remember{mutableStateOf(false)}
         val r=records.optJSONObject(m.id)?:Obj("""{"stars":false,"mistakes":0,"solved":0,"last":""}""").put("review",LocalDate.now().toString())
         Text("${index+1} / ${order.size}   ·   "+m.getString("topic"),style=MaterialTheme.typography.headlineSmall)
-        Formula(m.getString("formula"))
+        Formula(s,m)
         Text(m.getString("question"))
         Field(input,"Числовой ответ"){input=it.take(100)}
         Strip {

@@ -18,7 +18,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci && bash apps/android/prepare.sh
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: bash apps/android/prepare.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

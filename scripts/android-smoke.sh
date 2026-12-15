@@ -58,6 +58,8 @@ adb shell input keyevent 4
 wait_for_text 'Библиотека'
 tap_text 'Задачи'
 wait_for_text 'Числовой ответ'
+wait_for_text 'Формула ·'
+wait_for_text 'Налоговый клин'
 adb exec-out screencap -p > practice.png
 tap_text 'План'
 wait_for_text 'Целевая олимпиада'
