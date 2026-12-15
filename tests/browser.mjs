@@ -3,20 +3,25 @@ import { preview } from 'vite';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 let upgrade = false;
-const nextWorker = (await readFile('dist/sw.js', 'utf8')).replace(/^const build=[^;]+;/, 'const build="qa-upgrade";');
+const nextWorker = (await readFile('dist/sw.js', 'utf8')).replace(
+  /^const build=[^;]+;/,
+  'const build="qa-upgrade";',
+);
 const server = await preview({
   preview: { host: '127.0.0.1', port: 4173, strictPort: true },
-  plugins: [{
-    name: 'simulate-next-shell',
-    configurePreviewServer(server) {
-      server.middlewares.use((request, response, next) => {
-        if (!upgrade || request.url !== '/sw.js') return next();
-        response.setHeader('content-type', 'text/javascript');
-        response.setHeader('cache-control', 'no-store');
-        response.end(nextWorker);
-      });
+  plugins: [
+    {
+      name: 'simulate-next-shell',
+      configurePreviewServer(server) {
+        server.middlewares.use((request, response, next) => {
+          if (!upgrade || request.url !== '/sw.js') return next();
+          response.setHeader('content-type', 'text/javascript');
+          response.setHeader('cache-control', 'no-store');
+          response.end(nextWorker);
+        });
+      },
     },
-  }],
+  ],
 });
 let browser;
 try {
@@ -40,7 +45,10 @@ try {
   await page.waitForFunction(() => localStorage.getItem('orp-live-catalog'));
   for (const width of [320, 360, 412, 820, 1280]) {
     await page.setViewportSize({ width, height: 820 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow ' + width);
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'overflow ' + width,
+    );
   }
   console.log('shell and responsive layout OK');
   await btn(/^PDF ·/).click();
@@ -93,7 +101,9 @@ try {
   assert.equal(JSON.parse(data).version, 1);
   assert.ok(!data.toString().includes('apiKey'));
   const upload = (buffer) =>
-    page.locator('input[type=file]').setInputFiles({ name: 'profile.json', mimeType: 'application/json', buffer });
+    page
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'profile.json', mimeType: 'application/json', buffer });
   await upload(Buffer.from('{"version":99}'));
   await page.getByText(/Проверьте версию/).waitFor();
   page.once('dialog', (d) => d.accept());
@@ -137,15 +147,23 @@ try {
   await page.keyboard.press('Control+k');
   await page.locator('#catalog-query').waitFor();
   await page.setViewportSize({ width: 320, height: 780 });
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'catalog overflow');
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'catalog overflow',
+  );
   assert.deepEqual(errors, []);
   console.log('profile, offline search, planner OK');
 
   upgrade = true;
   await context.setOffline(false);
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
-  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting?.state === 'installed');
-  assert.equal(await page.evaluate(async () => (await caches.keys()).filter(k=>k.startsWith('orp-shell-')).length), 2);
+  await page.waitForFunction(
+    async () => (await navigator.serviceWorker.ready).waiting?.state === 'installed',
+  );
+  assert.equal(
+    await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('orp-shell-')).length),
+    2,
+  );
   await page.close();
   const next = await context.newPage();
   next.setDefaultTimeout(12000);
@@ -153,10 +171,13 @@ try {
   await context.setOffline(true);
   await next.goto(root + '#/track');
   await next.waitForFunction(async () => {
-    const versions = (await caches.keys()).filter(k => k.startsWith('orp-shell-'));
+    const versions = (await caches.keys()).filter((k) => k.startsWith('orp-shell-'));
     return versions.length === 1 && versions[0] === 'orp-shell-qa-upgrade';
   });
-  assert.equal(await next.evaluate(async () => (await (await caches.open('orp-library-v1')).keys()).length), 2);
+  assert.equal(
+    await next.evaluate(async () => (await (await caches.open('orp-library-v1')).keys()).length),
+    2,
+  );
   await next.getByRole('button', { name: /^PDF ·/ }).click();
   await next.getByText('2 / 2', { exact: true }).waitFor();
   await next.waitForFunction(() => document.querySelector('canvas')?.width > 400);
