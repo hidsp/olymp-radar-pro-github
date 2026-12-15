@@ -85,6 +85,8 @@ import com.google.zxing.qrcode.QRCodeWriter
         s.byId[m.optString("lesson")]?.let { Tile(s,it) }
         Text("Ошибок: "+r.getInt("mistakes")+" · Повторение "+r.getString("review"))
         Option("Дальше →"){index=(index+1)%order.size}
+        Lab()
+        Scratchpad()
     }
 }
 @Composable fun Planner(s:Study){
@@ -97,19 +99,54 @@ import com.google.zxing.qrcode.QRCodeWriter
     Field(goal,"Целевая олимпиада"){goal=it.take(120)}
     Strip{listOf(2,4,8,12).forEach{n->FilterChip(weeks==n,{weeks=n},{Text("$n нед.")})}}
     val p=plans.optJSONObject(subject)
-    if(p==null)Option("Составить план"){
-        val fresh=route(s.db,chosen,weeks,goal)
+    if(p==null){
+        var school by remember{mutableIntStateOf(30)}
+        var hours by remember{mutableIntStateOf(4)}
+        var weekend by remember{mutableStateOf(setOf(0))}
+        var deadline by remember{mutableStateOf("")}
+        Field(deadline,"Дата олимпиады · ГГГГ-ММ-ДД"){deadline=it.take(10)}
+        val date=runCatching{LocalDate.parse(deadline)}.getOrNull()
+        val free=minOf(hours,maxOf(2,48-school))
+        Text("Школа · $school ч в неделю")
+        Slider(school.toFloat(),{school=it.toInt()},valueRange=0f..46f,steps=45)
+        Text("Подготовка · $free ч при бюджете 48 ч в неделю")
+        Slider(hours.toFloat(),{hours=it.toInt()},valueRange=2f..20f,steps=17)
+        Text("Выходные")
+        Strip{listOf("Вс","Пн","Вт","Ср","Чт","Пт","Сб").forEachIndexed{i,d->
+            FilterChip(i in weekend,{weekend=if(i in weekend)weekend-i else if(weekend.size<6)weekend+i else weekend},{Text(d)})
+        }}
+        Option("Составить план"){
+        if(deadline.isNotEmpty() && (date==null || date.isBefore(LocalDate.now()))){
+            s.notice="Нужна корректная дата в будущем"
+            return@Option
+        }
+        val fresh=route(s.db,chosen,weeks,goal).put("daysOff",JSONArray(weekend))
+            .put("schoolHours",school).put("budget",48).put("hours",free).put("summary","$free ч в неделю")
+        if(date!=null)fresh.put("deadline",date.toString())
         plans.put(subject,fresh);s.data.put("plan",fresh);s.save()
+        }
     }else{
         Text(p.title+" · "+p.optString("goal"),style=MaterialTheme.typography.titleLarge)
         Option("Поделиться · QR"){s.showQR=share(Obj().put("kind","plan").put("plan",p))}
         val completed=p.optJSONArray("completed")?:JSONArray()
         val done=(0 until completed.length()).map{completed.getInt(it)}.toMutableSet()
-        val start=LocalDate.parse(p.optString("start",LocalDate.now().toString()))
-        var upcoming=LocalDate.now()
+        val dates=forecast(p)
+        Text("Пройдено ${done.size} из ${dates.size} · ${p.optString("summary")}")
+        LinearProgressIndicator(progress={done.size.toFloat()/dates.size},modifier=Modifier.fillMaxWidth())
+        val pending=dates.filterIndexed{i,_->i !in done}
+        if(pending.isNotEmpty()){
+            val last=pending.last()
+            Text("Прогноз завершения · $last")
+            if(p.has("deadline") && last>LocalDate.parse(p.getString("deadline")))Text("Расписание выходит за срок олимпиады")
+        }
+        Option("Сохранить материалы курса"){
+            val course=p.rows("tasks").flatMap{t->val ids=t.getJSONArray("materialIds");(0 until ids.length()).map{ids.getString(it)}}
+                .distinct().mapNotNull{s.byId[it]}.filter{it.optBoolean("download")}
+            course.forEach{s.queue(it)}
+            s.notice="Доступно для загрузки · ${course.size}"
+        }
         p.rows("tasks").forEachIndexed{i,t->
-            val date=start.plusWeeks(i.toLong())
-            val due=if(i in done)date else maxOf(date,upcoming).also{upcoming=it.plusDays(1)}
+            val due=dates[i]
             Card(Modifier.fillMaxWidth()){
                 Column(Modifier.padding(14.dp)){
                     Text(due.toString(),style=MaterialTheme.typography.labelLarge)

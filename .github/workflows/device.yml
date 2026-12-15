@@ -2,7 +2,7 @@ name: Android offline launch
 on:
   push:
     branches: ['codex/offline-learning']
-    paths: ['.github/workflows/device.yml','scripts/android-smoke.sh']
+    paths: ['.github/workflows/device.yml']
   workflow_dispatch:
 permissions:
   contents: read

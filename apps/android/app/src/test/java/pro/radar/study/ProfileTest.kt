@@ -9,6 +9,8 @@ class ProfileTest {
         p.lesson("orp-monopoly").put("position",12.25)
         val db=Obj(java.io.File("src/main/assets/learning.json").readText())
         val plan=route(db,db.rows("subjects").first{it.id=="economics"},4,"Вышка")
+        plan.put("budget",48).put("schoolHours",30).put("daysOff",org.json.JSONArray(listOf(0)))
+        assertTrue(forecast(plan).none{it.dayOfWeek.value==7})
         p.put("plan",plan);p.section("plans").put("economics",plan)
         java.io.File("build/android-transfer.json").writeText(p.toString())
         val next=profile(p.toString())

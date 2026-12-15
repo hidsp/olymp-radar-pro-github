@@ -62,12 +62,21 @@ fun profile(raw:String="""{"version":1,"theme":"light","lessons":{},"track":{},"
     return data
 }
 fun checkPlan(p:Obj) {
-    require(p.getInt("weeks") in 1..104 && p.getDouble("hours")>0)
+    require(p.getInt("weeks") in 1..104 && p.getDouble("hours")>0 && p.getDouble("hours")<=168)
+    for(key in listOf("start","deadline")) if(p.has(key)) LocalDate.parse(p.getString(key))
+    for(key in listOf("completed","daysOff")) if(p.has(key)){
+        val a=p.getJSONArray(key)
+        val max=if(key=="completed")103 else 6
+        require(a.length()<=(if(key=="completed")104 else 6))
+        require((0 until a.length()).all{a.getInt(it) in 0..max})
+    }
     for(key in listOf("subject","grade","level","goal","summary","title","source")) p.getString(key)
     require(p.rows("tasks").size in 1..104)
     for(t in p.rows("tasks")) {
         t.getString("title"); t.getString("focus"); t.getJSONArray("actions"); t.getJSONArray("materialIds")
     }
+    require(p.getString("source") in listOf("ai","local") && p.getString("grade") in listOf("5","6","7","8","9","10","11","open"))
+    require(p.getString("level") in listOf("start","basic","advanced","final","international"))
     p.getJSONArray("queries")
 }
 fun Obj.lesson(k:String):Obj {

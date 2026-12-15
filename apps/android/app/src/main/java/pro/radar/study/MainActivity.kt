@@ -38,7 +38,7 @@ class MainActivity:FragmentActivity(){
             var state by remember { mutableStateOf<Study?>(null) }
             var fail by remember{mutableStateOf(false)}
             LaunchedEffect(Unit){
-                runCatching{load(applicationContext,scope)}.onSuccess{state=it}.onFailure{fail=true}
+                runCatching{load(applicationContext,scope)}.onSuccess{study->state=study;intent.getStringExtra("reminder")?.let{study.byId[it]}?.let{study.open(it)}}.onFailure{fail=true}
             }
             val dark=state?.data?.optString("theme")=="dark"
             val scheme=if(android.os.Build.VERSION.SDK_INT>=31){
@@ -244,6 +244,7 @@ fun openUrl(s:Study,url:String){
     }
     val ids=p.section("track").keysList().take(200)
     if(ids.isNotEmpty())Option("Поделиться треком · QR"){s.showQR=share(Obj().put("kind","list").put("name","Мой трек").put("ids",org.json.JSONArray(ids)))}
+    ActivityMap(s)
     Collections(s)
     Text("Недавние",style=MaterialTheme.typography.titleLarge)
     val visits=p.section("visits")

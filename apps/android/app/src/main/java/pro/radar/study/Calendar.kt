@@ -27,6 +27,7 @@ fun addEvent(s:Study,date:LocalDate,title:String,url:String=""){
         val days=ChronoUnit.DAYS.between(LocalDate.now(),date)
         Text(m.optString("status")+" · "+date+(if(days>=0)" · осталось $days дн." else " · срок прошёл"))
         Text("Дата из описания. Сверь время на сайте организатора.")
+        Reminder(s,m,date)
         val reminders=s.data.getJSONArray("reminders")
         val ids=(0 until reminders.length()).map{reminders.getString(it)}.toMutableSet()
         Strip{

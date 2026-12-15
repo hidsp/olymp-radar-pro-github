@@ -38,18 +38,28 @@ wait_for_text(){
 wait_for_text 'Библиотека'
 adb exec-out screencap -p > catalog.png
 wait_for_text 'Равновесие рынка'
-read -r x y < <(python3 - <<'PY'
-import re,xml.etree.ElementTree as ET
+tap_text(){
+    wait_for_text "$1"
+    read -r x y < <(python3 - "$1" <<'PY'
+import sys,re,xml.etree.ElementTree as ET
 for node in ET.parse("ui.xml").iter():
-    if "Равновесие рынка" in node.get("text",""):
+    if sys.argv[1] in node.get("text","") or sys.argv[1] in node.get("content-desc",""):
         a,b,c,d=map(int,re.findall(r'\d+',node.get("bounds")))
         print((a+c)//2,(b+d)//2)
         break
 PY
 )
-adb shell input tap "$x" "$y"
+    adb shell input tap "$x" "$y"
+}
+tap_text 'Равновесие рынка'
 wait_for_text 'Страница'
 adb exec-out screencap -p > lesson.png
 adb shell input keyevent 4
 wait_for_text 'Библиотека'
+tap_text 'Задачи'
+wait_for_text 'Числовой ответ'
+adb exec-out screencap -p > practice.png
+tap_text 'План'
+wait_for_text 'Целевая олимпиада'
+adb exec-out screencap -p > plan.png
 adb shell pidof pro.radar.study
