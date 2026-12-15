@@ -123,3 +123,13 @@ test('encrypted invitations reject a different group password', async () => {
   assert.deepEqual(await unseal(token, 'test group 12345'), plan);
   await assert.rejects(unseal(token, 'wrong password'));
 });
+
+import { publishStatus, readStatus } from '../src/lib/privateShare';
+test('group status keeps notes private and refuses another route', async () => {
+  const plan = buildPlan({ subject: 'economics', level: 'basic', grade: '10', weeks: 4, hours: 4 }, CATALOG);
+  const password = 'example password 123';
+  const token = await publishStatus('Участник', { ...plan, completed: [1] }, password);
+  assert.deepEqual((await readStatus(token, plan, password)).weeks, [1]);
+  await assert.rejects(readStatus(token, { ...plan, goal: 'Другой план' }, password));
+  await assert.rejects(readStatus(token, plan, 'example password 124'));
+});

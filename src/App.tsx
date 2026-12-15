@@ -3,7 +3,7 @@ import { LocalModel } from './components/LocalModel';
 import { TutorSettings } from './components/Tutor';
 import { useReminders } from './components/Season';
 import { useClock } from './components/Dashboard';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { AiSettings, FormatId, GradeId, LevelId, Material, SubjectId, TrackItem } from './types';
 import { BY_ID, CATALOG } from './data/catalog';
 import { usePersistentState } from './lib/storage';
@@ -14,13 +14,13 @@ import { visit, useProfile, setTrack, setPlan, setTheme } from './lib/profile';
 import { Header } from './components/Header';
 import type { Page } from './components/Header';
 import { Footer } from './components/Footer';
-import { DetailPanel } from './components/DetailPanel';
+const DetailPanel = lazy(() => import('./components/DetailPanel').then((m) => ({ default: m.DetailPanel })));
 import { Assistant } from './components/Assistant';
 import { HomePage } from './pages/HomePage';
-import { CatalogPage } from './pages/CatalogPage';
-import { TrackPage } from './pages/TrackPage';
-import { PlanPage } from './pages/PlanPage';
-import { AboutPage } from './pages/AboutPage';
+const CatalogPage = lazy(() => import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage })));
+const TrackPage = lazy(() => import('./pages/TrackPage').then((m) => ({ default: m.TrackPage })));
+const PlanPage = lazy(() => import('./pages/PlanPage').then((m) => ({ default: m.PlanPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 
 export type TrackMap = Record<string, TrackItem>;
 
@@ -235,6 +235,7 @@ export default function App() {
             onSetAi={setAi}
           />
         )}
+        <Suspense fallback={<p className="container" role="status">Открываем раздел…</p>}>
         {page === 'catalog' && (
           <CatalogPage
             preset={preset}
@@ -268,6 +269,7 @@ export default function App() {
           />
         )}
         {page === 'about' && <AboutPage />}
+        </Suspense>
       </main>
       {page === 'track' && (
         <section className="container desk">
@@ -291,6 +293,7 @@ export default function App() {
         onBuildPlan={applyAssistantPlan}
       />
       {detail && (
+        <Suspense fallback={<p role="status">Открываем материал…</p>}>
         <DetailPanel
           key={detail.id}
           material={detail}
@@ -301,6 +304,7 @@ export default function App() {
           onSetStatus={setStatus}
           onSetNote={setNote}
         />
+        </Suspense>
       )}
     </TutorSettings.Provider>
   );

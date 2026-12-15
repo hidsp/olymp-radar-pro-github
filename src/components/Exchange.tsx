@@ -1,3 +1,4 @@
+import { Group } from './Group';
 import { useState } from 'react';
 import { snapshot, save, decode, useProfile, setPlan } from '../lib/profile';
 import { seal, unseal } from '../lib/privateShare';
@@ -137,6 +138,7 @@ export function Exchange() {
         )}
         {link && <input aria-label="Закрытая ссылка" readOnly value={link} onFocus={(e) => e.target.select()} />}
       </div>
+      {plan && <Group key={plan.subject} plan={plan} password={password} />}
       <small role="status">{message}</small>
     </details>
   );

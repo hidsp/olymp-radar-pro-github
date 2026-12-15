@@ -359,12 +359,11 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <ul className="principle-list">
           <li className="principle">
-            <b>Только проверенные источники.</b> Каждая карточка ведёт на официальный сайт: olimpiada.ru, Сириус,
+            <b>Указаны источники.</b> Каждая карточка ведёт на официальный сайт: olimpiada.ru, Сириус,
             МЦНМО, ВШЭ, МФТИ, AoPS, USACO Guide и другие.
           </li>
           <li className="principle">
-            <b>Работает в РФ без VPN.</b> Сайт не обращается к заблокированным API, использует локальные шрифты и
-            работает офлайн в вашем браузере.
+            <b>Доступ без сети.</b> Шрифты и интерфейс сохраняются в браузере. Внешним платформам может потребоваться интернет или VPN.
           </li>
           <li className="principle">
             <b>Личные данные остаются у вас.</b> «Мой трек» и заметки хранятся в localStorage устройства, экспорт в
