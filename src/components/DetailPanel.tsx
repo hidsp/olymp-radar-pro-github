@@ -1,3 +1,4 @@
+import archiveYears from '../data/archive-years.json';
 import { lazy, Suspense } from 'react';
 import { resource } from '../lib/media';
 import { ACCESS_BY_ID } from '../data/taxonomy';
@@ -12,6 +13,7 @@ import { useCopy } from '../lib/storage';
 interface Props {
   material: Material;
   trackItem?: TrackItem;
+  onLesson: (m: Material) => void;
   onClose: () => void;
   onToggleTrack: (id: string) => void;
   onSetStatus: (id: string, status: TrackItem['status']) => void;
@@ -24,12 +26,21 @@ const STATUSES: { id: TrackItem['status']; label: string }[] = [
   { id: 'done', label: 'Пройдено' },
 ];
 
-export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSetStatus, onSetNote }: Props) {
+export function DetailPanel({
+  material,
+  trackItem,
+  onLesson,
+  onClose,
+  onToggleTrack,
+  onSetStatus,
+  onSetNote,
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [copied, copy] = useCopy();
   const [closing, setClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
+  const years = (archiveYears as Record<string, number[]>)[material.id] ?? [];
   const personal = material.id.startsWith('personal-');
   const subject = SUBJECT_BY_ID[material.subject];
   const level = LEVEL_BY_ID[material.level];
@@ -108,7 +119,7 @@ export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSet
 
           {resource(material.url) && (
             <Suspense fallback="Открываем урок…">
-              <Reader material={material} />
+              <Reader material={material} open={onLesson} />
             </Suspense>
           )}
           {!personal && (
@@ -129,6 +140,40 @@ export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSet
               <div className="detail-section">
                 <h3>Описание</h3>
                 <p>{material.desc}</p>
+                {years.length > 0 && (
+                  <div className="study-tools">
+                    <strong>Архив по годам · Олимпиада.ру</strong>
+                    {years.map((year) => (
+                      <a
+                        key={year}
+                        href={material.url.replace(/\/$/, '') + '/' + year}
+                        className="chip"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {year}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {material.rating && (
+                  <p>
+                    Оценка {material.rating} из 10 взята из каталога. При сортировке она даёт{' '}
+                    {Math.round(material.rating * 30) / 10} балла. Учитываются также популярность, выбор редакции и
+                    статус олимпиады.
+                  </p>
+                )}
+                <a
+                  className="btn-link"
+                  href={
+                    'https://github.com/hidsp/olymp-radar-pro-github/issues/new?title=' +
+                    encodeURIComponent('Ошибка в материале ' + material.id)
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Сообщить об ошибке
+                </a>
               </div>
 
               <div className="detail-section">

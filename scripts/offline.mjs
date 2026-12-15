@@ -8,6 +8,7 @@ const paths = [
   'icon-192.png',
   'icon-512.png',
   ...readdirSync('dist/assets')
+    .filter((path) => !path.endsWith('.ttf') && !path.endsWith('.woff'))
     .sort()
     .map((f) => 'assets/' + f),
 ];

@@ -1,0 +1,31 @@
+name: Check links and prepare catalog
+on:
+  schedule:
+    - cron: '15 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run archives
+      - run: cp public/data/catalog-live.json catalog-backup.json
+      - run: node scripts/refresh-catalog.mjs
+      - run: node validate-urls.mjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-review
+          path: |
+            public/data/
+            src/data/archive-years.json
+            catalog-backup.json
+            url-report.txt

@@ -96,6 +96,7 @@ const parseOne = (raw: unknown): Material | null => {
 
   if (text(raw.license, 120)) material.license = text(raw.license, 120);
   if (raw.download === true && material.license) material.download = true;
+  if (raw.noVpn === true) material.noVpn = true;
   const status = text(raw.status, 200);
   if (status) material.status = status;
   const rating = typeof raw.rating === 'number' && raw.rating > 0 && raw.rating <= 10 ? raw.rating : null;
@@ -118,11 +119,11 @@ export function parseItems(raw: unknown): Material[] {
 export function mergeLive(items: Material[]): number {
   if (items.length === 0) return 0;
   const previous = CATALOG.slice(builtin.length);
-  CATALOG.splice(builtin.length);
-  const ids = new Set(CATALOG.map((m) => m.id));
-  const urls = new Set(CATALOG.map((m) => m.url));
+  const next = CATALOG.slice(0, builtin.length);
+  const ids = new Set(next.map((m) => m.id));
+  const urls = new Set(next.map((m) => m.url));
   const titles = new Set(
-    CATALOG.map(
+    next.map(
       (m) =>
         `${m.subject}|${m.title
           .toLowerCase()
@@ -142,10 +143,11 @@ export function mergeLive(items: Material[]): number {
     ids.add(item.id);
     urls.add(item.url);
     titles.add(titleKey);
-    CATALOG.push(item);
+    next.push(item);
     added += 1;
   }
-  if (JSON.stringify(previous) === JSON.stringify(CATALOG.slice(builtin.length))) return 0;
+  if (JSON.stringify(previous) === JSON.stringify(next.slice(builtin.length))) return 0;
+  CATALOG.splice(builtin.length, previous.length, ...next.slice(builtin.length));
   refreshDerived();
   try {
     window.dispatchEvent(new CustomEvent(CATALOG_EVENT, { detail: { added } }));
@@ -160,9 +162,9 @@ interface Cache {
   items: Material[];
 }
 
-const readCache = (): Cache | null => {
+const readCache = (key = CACHE_KEY): Cache | null => {
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isDict(parsed)) return null;
@@ -177,17 +179,54 @@ const readCache = (): Cache | null => {
 
 const writeCache = (items: Material[]): void => {
   try {
+    const previous = readCache();
+    if (previous && JSON.stringify(previous.items) === JSON.stringify(items)) return;
+    if (previous) localStorage.setItem(CACHE_KEY + '-previous', JSON.stringify(previous));
     localStorage.setItem(CACHE_KEY, JSON.stringify({ version: 1, savedAt: Date.now(), items }));
   } catch {
     // Переполненное хранилище не должно ломать загрузку каталога.
   }
 };
 
-const fetchLive = async (): Promise<Material[] | null> => {
+const fetchLive = async (cached: Cache | null): Promise<Material[] | null> => {
   if (typeof fetch !== 'function' || typeof AbortController !== 'function') return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_BUDGET);
   try {
+    if (cached) {
+      try {
+        const delta = await fetch(LIVE_URL.replace('catalog-live', 'catalog-delta'), {
+          signal: controller.signal,
+          cache: 'no-cache',
+          redirect: 'error',
+        });
+        if (delta.ok) {
+          const patch = await delta.json();
+          if (
+            Array.isArray(patch.base) &&
+            Array.isArray(patch.changed) &&
+            Array.isArray(patch.order) &&
+            patch.base.length === cached.items.length
+          ) {
+            const rows = new Map(cached.items.map((m) => [m.id, m]));
+            const changed = parseItems(patch.changed);
+            if (
+              changed.length === patch.changed.length &&
+              patch.base.every(
+                (pair: unknown, i: number) =>
+                  Array.isArray(pair) && pair[0] === cached.items[i].id && pair[1] === cached.items[i].checkedAt,
+              )
+            ) {
+              for (const m of changed) rows.set(m.id, m);
+              const next = patch.order.map((id: string) => rows.get(id));
+              if (next.length && next.every(Boolean) && new Set(patch.order).size === next.length) return next;
+            }
+          }
+        }
+      } catch {
+        /* Fall back to the full feed. */
+      }
+    }
     const response = await fetch(LIVE_URL, {
       signal: controller.signal,
       cache: 'no-cache',
@@ -210,10 +249,21 @@ export async function hydrateLiveCatalog(): Promise<number> {
   const cached = readCache();
   if (cached) mergeLive(cached.items);
 
-  const fresh = await fetchLive();
+  const fresh = await fetchLive(cached);
   if (fresh) {
     writeCache(fresh);
     return mergeLive(fresh);
   }
   return 0;
+}
+
+export function rollback() {
+  const previous = readCache(CACHE_KEY + '-previous');
+  if (!previous) return false;
+  writeCache(previous.items);
+  mergeLive(previous.items);
+  return true;
+}
+export function versions() {
+  return [readCache(), readCache(CACHE_KEY + '-previous')].filter((v) => v !== null);
 }

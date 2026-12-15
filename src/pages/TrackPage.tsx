@@ -1,5 +1,7 @@
+import { Dashboard } from '../components/Dashboard';
+import { SharedImport } from '../components/Share';
 import { Library } from '../components/Library';
-import type {Material} from '../types';
+import type { Material } from '../types';
 import { Backup } from '../components/Backup';
 import { Trash2 } from 'lucide-react';
 import { BY_ID } from '../data/catalog';
@@ -9,7 +11,7 @@ import type { TrackMap } from '../App';
 import type { TrackItem } from '../types';
 
 interface Props {
-  onLesson:(m:Material)=>void;
+  onLesson: (m: Material) => void;
   track: TrackMap;
   onOpenMaterial: (id: string) => void;
   onToggleTrack: (id: string) => void;
@@ -24,10 +26,20 @@ const STATUSES: { id: TrackItem['status']; label: string }[] = [
   { id: 'done', label: 'Пройдено' },
 ];
 
-export function TrackPage({ onLesson, track, onOpenMaterial, onToggleTrack, onSetStatus, onSetNote, onNavigate }: Props) {
+export function TrackPage({
+  onLesson,
+  track,
+  onOpenMaterial,
+  onToggleTrack,
+  onSetStatus,
+  onSetNote,
+  onNavigate,
+}: Props) {
   const items = Object.values(track)
     .map((item) => ({ item, material: BY_ID.get(item.id) }))
-    .filter((entry): entry is { item: TrackItem; material: NonNullable<ReturnType<typeof BY_ID.get>> } => Boolean(entry.material));
+    .filter((entry): entry is { item: TrackItem; material: NonNullable<ReturnType<typeof BY_ID.get>> } =>
+      Boolean(entry.material),
+    );
 
   const done = items.filter((entry) => entry.item.status === 'done').length;
   const progress = items.length ? Math.round((done / items.length) * 100) : 0;
@@ -43,9 +55,11 @@ export function TrackPage({ onLesson, track, onOpenMaterial, onToggleTrack, onSe
         </p>
       </div>
 
-      <Library open={onLesson}/>
-<Backup/>
-{items.length > 0 && (
+      <SharedImport />
+      <Dashboard open={onOpenMaterial} />
+      <Library open={onLesson} />
+      <Backup />
+      {items.length > 0 && (
         <div className="track-progress">
           <div
             className="progress-bar"
@@ -85,7 +99,8 @@ export function TrackPage({ onLesson, track, onOpenMaterial, onToggleTrack, onSe
                   {material.title}
                 </button>
                 <span className="track-meta">
-                  {material.org} · {item.status === 'done' ? 'пройдено' : item.status === 'active' ? 'в работе' : 'в планах'}
+                  {material.org} ·{' '}
+                  {item.status === 'done' ? 'пройдено' : item.status === 'active' ? 'в работе' : 'в планах'}
                 </span>
                 {item.note && <p className="track-note">{item.note}</p>}
                 <input
@@ -110,7 +125,12 @@ export function TrackPage({ onLesson, track, onOpenMaterial, onToggleTrack, onSe
                     </button>
                   ))}
                 </div>
-                <button type="button" className="icon-btn" onClick={() => onToggleTrack(material.id)} aria-label={`Убрать «${material.title}» из трека`}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => onToggleTrack(material.id)}
+                  aria-label={`Убрать «${material.title}» из трека`}
+                >
                   <Trash2 size={16} />
                 </button>
               </div>
@@ -126,7 +146,13 @@ export function TrackPage({ onLesson, track, onOpenMaterial, onToggleTrack, onSe
         {items.length > 0 && (
           <div className="card-grid">
             {items.map(({ material }) => (
-              <MaterialCard key={material.id} material={material} tracked={Boolean(track[material.id])} onOpen={onOpenMaterial} onToggleTrack={onToggleTrack} />
+              <MaterialCard
+                key={material.id}
+                material={material}
+                tracked={Boolean(track[material.id])}
+                onOpen={onOpenMaterial}
+                onToggleTrack={onToggleTrack}
+              />
             ))}
           </div>
         )}

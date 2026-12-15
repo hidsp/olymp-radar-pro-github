@@ -1,3 +1,8 @@
+import { problems } from '../data/problems';
+import { day, schedule, calendar, downloadText } from '../lib/schedule';
+import { useProfile } from '../lib/profile';
+import { Share } from '../components/Share';
+import { Bundle } from '../components/Bundle';
 import { useState } from 'react';
 import { buildPlan } from '../lib/plan';
 import { askPlan } from '../lib/fallback';
@@ -24,14 +29,25 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
   const [level, setLevel] = useState<LevelId>(plan?.level ?? 'basic');
   const [weeks, setWeeks] = useState(plan?.weeks ?? 8);
   const [hours, setHours] = useState(plan?.hours ?? 6);
-  const [goal, setGoal] = useState('Пройти школьный этап и выйти на регион');
+  const [goal, setGoal] = useState(plan?.goal ?? 'Пройти школьный этап и выйти на регион');
+  const { plans, practice } = useProfile();
+  const attempted = problems.filter((p) => p.subject === subject && practice[p.id]?.last);
+  const recommended =
+    attempted.length && attempted.every((p) => practice[p.id].solved > 0 && !practice[p.id].mistakes)
+      ? 'advanced'
+      : 'basic';
+  const [deadline, setDeadline] = useState(plan?.deadline ?? '');
+  const [daysOff, setDaysOff] = useState<number[]>(plan?.daysOff ?? []);
+  const rows = plan ? schedule(plan) : [];
+  const savePlan = (next: StudyPlan) =>
+    onSetPlan({ ...next, start: day(), deadline: deadline || undefined, daysOff, goal });
   const [useAi, setUseAi] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
 
   const generateLocal = () => {
     const next = buildPlan({ subject, grade, level, weeks, hours }, CATALOG);
-    onSetPlan({...next,goal});
+    savePlan(next);
     setAiError('');
   };
 
@@ -39,9 +55,10 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
     setAiBusy(true);
     setAiError('');
     try {
-      onSetPlan(await askPlan(ai, { subject, grade, level, weeks, hours, goal }, CATALOG));
+      savePlan(await askPlan(ai, { subject, grade, level, weeks, hours, goal }, CATALOG));
     } catch {
-      generateLocal();setAiError('Модель недоступна. Собран локальный маршрут.');
+      generateLocal();
+      setAiError('Модель недоступна. Собран локальный маршрут.');
     } finally {
       setAiBusy(false);
     }
@@ -52,10 +69,23 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
       <div className="page-head">
         <h1>Персональный план подготовки</h1>
         <p>
-          План собирается офлайн из тем предмета и материалов базы. Внешняя модель подключается по желанию. Свою модель можно указать в настройках.
+          План собирается офлайн из тем предмета и материалов базы. Внешняя модель подключается по желанию. Свою
+          модель можно указать в настройках.
         </p>
       </div>
 
+      <div className="study-tools">
+        {Object.values(plans).map((p) => (
+          <button
+            key={p.subject}
+            className="chip"
+            aria-pressed={p.subject === plan?.subject}
+            onClick={() => onSetPlan(p)}
+          >
+            {p.title}
+          </button>
+        ))}
+      </div>
       <div className="plan-layout">
         <form
           className="plan-form"
@@ -78,6 +108,14 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
               ))}
             </select>
           </label>
+          {attempted.length > 0 && (
+            <div className="hint">
+              Диагностика по решённым задачам · {attempted.length}.{' '}
+              <button type="button" className="btn-link" onClick={() => setLevel(recommended)}>
+                Выбрать уровень «{LEVELS.find((l) => l.id === recommended)?.label}»
+              </button>
+            </div>
+          )}
           <div className="field-row">
             <label className="field">
               <span>Класс</span>
@@ -101,12 +139,28 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
             </label>
           </div>
           <label className="field">
-            <span>Длина плана: {weeks} {plural(weeks, 'неделя', 'недели', 'недель')}</span>
-            <input type="range" min={4} max={12} step={1} value={weeks} onChange={(event) => setWeeks(Number(event.target.value))} />
+            <span>
+              Длина плана: {weeks} {plural(weeks, 'неделя', 'недели', 'недель')}
+            </span>
+            <input
+              type="range"
+              min={4}
+              max={12}
+              step={1}
+              value={weeks}
+              onChange={(event) => setWeeks(Number(event.target.value))}
+            />
           </label>
           <label className="field">
             <span>Часов в неделю: {hours}</span>
-            <input type="range" min={2} max={16} step={1} value={hours} onChange={(event) => setHours(Number(event.target.value))} />
+            <input
+              type="range"
+              min={2}
+              max={16}
+              step={1}
+              value={hours}
+              onChange={(event) => setHours(Number(event.target.value))}
+            />
           </label>
           <label className="field">
             <span>Цель</span>
@@ -117,6 +171,25 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
               placeholder="Например: подготовиться к региональному этапу ВсОШ"
             />
           </label>
+          <label className="field">
+            <span>Дата олимпиады</span>
+            <input type="date" min={day()} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          </label>
+          <div className="study-tools">
+            <span>Выходные</span>
+            {['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'].map((name, i) => (
+              <button
+                type="button"
+                className="chip"
+                key={i}
+                disabled={daysOff.length >= 6 && !daysOff.includes(i)}
+                aria-pressed={daysOff.includes(i)}
+                onClick={() => setDaysOff(daysOff.includes(i) ? daysOff.filter((d) => d !== i) : [...daysOff, i])}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
           <label className="check">
             <input
               type="checkbox"
@@ -151,9 +224,43 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
                     {plan.source === 'ai' ? 'сгенерировано вашей моделью' : 'офлайн-методика'}
                   </p>
                 </div>
-                <button type="button" className="icon-btn" onClick={() => onSetPlan(null)} aria-label="Сбросить план">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => onSetPlan(null)}
+                  aria-label="Сбросить план"
+                >
                   ×
                 </button>
+              </div>
+              <p>{plan.goal}</p>
+              <p>
+                Пройдено {rows.filter((r) => r.done).length} из {rows.length} · Последнее занятие{' '}
+                {rows.filter((r) => !r.done).at(-1)?.date ?? 'завершено'}
+              </p>
+              {rows.some((r) => r.late && !r.done) && (
+                <p role="alert">Часть занятий выходит за срок. Уменьшите число недель или освободите дни.</p>
+              )}
+              <div className="study-tools">
+                <button className="chip" onClick={() => window.print()}>
+                  Печать / PDF
+                </button>
+                <button
+                  className="chip"
+                  onClick={() =>
+                    downloadText(
+                      'olympradar.ics',
+                      calendar(
+                        rows.filter((r) => !r.done),
+                        plan.subject,
+                      ),
+                      'text/calendar',
+                    )
+                  }
+                >
+                  Календарь .ics
+                </button>
+                <Share data={{ kind: 'plan', plan: { ...plan, completed: [] } }} />
               </div>
               <ol className="plan-weeks">
                 {plan.tasks.map((task, index) => {
@@ -167,6 +274,21 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
                       <div>
                         <h3>{task.title}</h3>
                         <p>{task.focus}</p>
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={rows[index].done}
+                            onChange={(e) =>
+                              onSetPlan({
+                                ...plan,
+                                completed: e.target.checked
+                                  ? [...(plan.completed ?? []), index]
+                                  : (plan.completed ?? []).filter((n) => n !== index),
+                              })
+                            }
+                          />
+                          {rows[index].done ? 'Пройдено' : rows[index].date}
+                        </label>
                         <ul>
                           {actions.map((action, actionIndex) => (
                             <li key={actionIndex}>{action}</li>
@@ -178,13 +300,19 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
                               const material = BY_ID.get(id);
                               if (!material) return null;
                               return (
-                                <button key={id} type="button" className="chip" onClick={() => onOpenCatalog({ query: material.title })}>
+                                <button
+                                  key={id}
+                                  type="button"
+                                  className="chip"
+                                  onClick={() => onOpenCatalog({ query: material.title })}
+                                >
                                   {material.title}
                                 </button>
                               );
                             })}
                           </div>
                         )}
+                        <Bundle label="Скачать неделю" items={materialIds.flatMap((id) => BY_ID.get(id) ?? [])} />
                         <p className="checkpoint">{task.checkpoint}</p>
                       </div>
                     </li>
@@ -195,7 +323,9 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
           ) : (
             <div className="empty">
               <b>Плана пока нет</b>
-              <p>Заполните форму и нажмите «Собрать план». Появятся недели, темы, материалы и контрольные точки.</p>
+              <p>
+                Заполните форму и нажмите «Собрать план». Появятся недели, темы, материалы и контрольные точки.
+              </p>
             </div>
           )}
         </div>
@@ -206,22 +336,35 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
           <summary>Подключение внешней модели (необязательно)</summary>
           <div className="ai-settings">
             <label className="check">
-              <input type="checkbox" checked={ai.enabled} onChange={(event) => onSetAi({ ...ai, enabled: event.target.checked })} />
+              <input
+                type="checkbox"
+                checked={ai.enabled}
+                onChange={(event) => onSetAi({ ...ai, enabled: event.target.checked })}
+              />
               <span>Использовать внешнюю модель</span>
             </label>
             <label className="field">
               <span>Адрес API (OpenAI-совместимый)</span>
-              <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, apiKey:"", baseUrl: event.target.value })} placeholder="https://…/v1" />
+              <input
+                value={ai.baseUrl}
+                onChange={(event) => onSetAi({ ...ai, apiKey: '', baseUrl: event.target.value })}
+                placeholder="https://…/v1"
+              />
             </label>
             <div className="field-row">
               <label className="field">
                 <span>Модель</span>
-                <input value={ai.model} onChange={(event) => onSetAi({ ...ai, model: event.target.value })} placeholder="имя модели у вашего провайдера" />
+                <input
+                  value={ai.model}
+                  onChange={(event) => onSetAi({ ...ai, model: event.target.value })}
+                  placeholder="имя модели у вашего провайдера"
+                />
               </label>
               <label className="field">
                 <span>Ключ</span>
                 <input
-                  type="password" autoComplete="off"
+                  type="password"
+                  autoComplete="off"
                   value={ai.apiKey}
                   onChange={(event) => onSetAi({ ...ai, apiKey: event.target.value })}
                   placeholder="если требуется"
@@ -229,8 +372,9 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
               </label>
             </div>
             <p className="hint">
-              По умолчанию используется бесплатная модель без ключа, один запрос в 45 секунд. Можно заменить её на свою: ключ хранится
-              только в localStorage этого браузера и отправляется лишь на ваш адрес. Офлайн-генератор работает всегда и сети не требует.
+              По умолчанию используется бесплатная модель без ключа, один запрос в 45 секунд. Можно заменить её на
+              свою: ключ хранится только в localStorage этого браузера и отправляется лишь на ваш адрес.
+              Офлайн-генератор работает всегда и сети не требует.
             </p>
           </div>
         </details>

@@ -10,6 +10,7 @@ const base = {
   access: 'free',
   license: 'CC BY 4.0 · OlympRadar Pro',
   download: true,
+  noVpn: true,
 } satisfies Partial<Material>;
 export const lessons: Material[] = [
   {

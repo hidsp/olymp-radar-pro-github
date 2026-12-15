@@ -40,6 +40,7 @@ export type AccessId = 'free' | 'selective' | 'mixed' | 'paid';
 export interface Material {
   license?: string;
   download?: boolean;
+  noVpn?: boolean;
   id: string;
   title: string;
   org: string;
@@ -113,6 +114,10 @@ export interface PlanTask {
 }
 
 export interface StudyPlan {
+  start?: string;
+  deadline?: string;
+  completed?: number[];
+  daysOff?: number[];
   subject: SubjectId;
   grade: GradeId;
   level: LevelId;

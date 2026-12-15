@@ -18,28 +18,28 @@ const MAX_ITEMS = 600;
 const DRY = process.argv.includes('--dry');
 
 const SUBJECT_BY_LABEL = {
-  'математика': 'math',
-  'физика': 'physics',
-  'информатика': 'informatics',
+  математика: 'math',
+  физика: 'physics',
+  информатика: 'informatics',
   'информатика и икт': 'informatics',
-  'экономика': 'economics',
+  экономика: 'economics',
   'финансовая грамотность': 'finance',
-  'химия': 'chemistry',
-  'биология': 'biology',
-  'астрономия': 'astronomy',
-  'право': 'law',
-  'обществознание': 'social',
-  'история': 'history',
-  'литература': 'literature',
+  химия: 'chemistry',
+  биология: 'biology',
+  астрономия: 'astronomy',
+  право: 'law',
+  обществознание: 'social',
+  история: 'history',
+  литература: 'literature',
   'русский язык': 'russian',
   'английский язык': 'english',
-  'лингвистика': 'linguistics',
-  'география': 'geography',
-  'робототехника': 'robotics',
-  'инженерия': 'robotics',
+  лингвистика: 'linguistics',
+  география: 'geography',
+  робототехника: 'robotics',
+  инженерия: 'robotics',
   'искусственный интеллект': 'ai',
   'машинное обучение': 'ai',
-  'экология': 'biology',
+  экология: 'biology',
 };
 
 const SUBJECT_BY_KEYWORD = [
@@ -265,12 +265,17 @@ const main = async () => {
   const baseUrls = await readKnownUrls();
   const knownUrls = new Set(baseUrls);
   // Записи, которые уже есть во встроенном каталоге, живому файлу не нужны.
-  const existing = (await readLive()).filter((item) => !baseUrls.has(String(item.url).replace(/\/$/, '')));
+  const original = await readLive();
+  const existing = structuredClone(original).filter((item) => !baseUrls.has(String(item.url).replace(/\/$/, '')));
   const knownIds = new Set(existing.map((item) => item.id));
   // Дедупликация по странице внутри предмета: подо́профили одной олимпиады
   // («ВсОШ: Информатика» и «ВсОШ: ИИ») садятся на один адрес и склеиваются.
   const pageKey = (item) =>
-    `${item.subject ?? ''}|${String(item.url).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '')}`;
+    `${item.subject ?? ''}|${String(item.url)
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .replace(/\/+$/, '')}`;
   const knownPages = new Set(existing.map(pageKey));
   const report = [];
   let candidates = 0;
@@ -285,6 +290,11 @@ const main = async () => {
       for (const item of parsed.items) {
         const urlKey = item.url.replace(/\/$/, '');
         const page = pageKey(item);
+        const old = existing.find((row) => row.id === item.id && row.url === item.url);
+        if (old) {
+          Object.assign(old, item);
+          continue;
+        }
         if (knownIds.has(item.id) || knownUrls.has(urlKey) || knownPages.has(page)) continue;
         knownIds.add(item.id);
         knownUrls.add(urlKey);
@@ -312,14 +322,23 @@ const main = async () => {
     items,
   };
 
-  if (!DRY) {
+  if (!DRY && sourceFailures < SOURCES.length && items.length) {
     await mkdir(dirname(LIVE_FILE), { recursive: true });
+    const index = new Map(original.map((m) => [m.id, JSON.stringify(m)]));
+    const delta = {
+      base: original.map((m) => [m.id, m.checkedAt]),
+      changed: items.filter((m) => index.get(m.id) !== JSON.stringify(m)),
+      order: items.map((m) => m.id),
+    };
+    await writeFile(join(dirname(LIVE_FILE), 'catalog-delta.json'), JSON.stringify(delta));
     await writeFile(LIVE_FILE, `${JSON.stringify(payload, null, 1)}\n`, 'utf8');
   }
 
   for (const line of report) console.log(line);
   console.log(`кандидатов от источников: ${candidates}`);
-  console.log(`${DRY ? 'было бы записано' : 'записано'} записей: ${items.length}${DRY ? ' (--dry, файл не тронут)' : ''}`);
+  console.log(
+    `${DRY ? 'было бы записано' : 'записано'} записей: ${items.length}${DRY ? ' (--dry, файл не тронут)' : ''}`,
+  );
   // Полный обвал источников — это не успех: refresh.bat не должен деплоить пустую выдачу.
   if (sourceFailures === SOURCES.length) {
     console.error('Все источники недоступны — файл оставлен без изменений, выходим с ошибкой.');

@@ -1,3 +1,4 @@
+import { transfer, clearPartial } from './transfer';
 import { useSyncExternalStore } from 'react';
 import { resource } from './media';
 import type { Material } from '../types';
@@ -28,7 +29,9 @@ export async function refreshLibrary() {
       if (meta) return JSON.parse(decodeURIComponent(meta)) as Entry;
     }),
   );
-  entries = results.filter((r): r is Entry => !!r);
+  const next = results.filter((r): r is Entry => !!r);
+  if (JSON.stringify(next) === JSON.stringify(entries)) return;
+  entries = next;
   revision++;
   listeners.forEach((f) => f());
 }
@@ -40,13 +43,7 @@ export async function cachedFile(id: string, url: string) {
 async function download(m: Material) {
   const media = resource(m.url);
   if (!m.download || !media || !['pdf', 'mp4'].includes(media.kind)) throw Error('Источник не разрешил загрузку.');
-  const response = await fetch(m.url, {
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-    signal: AbortSignal.timeout(180000),
-  });
-  if (response.status !== 200) throw Error('Файл недоступен.');
-  const blob = await response.blob();
+  const blob = await transfer(m.url, m.id);
   const sig = await blob.slice(0, 12).text();
   if (media.kind === 'pdf' ? !sig.startsWith('%PDF-') : sig.slice(4, 8) !== 'ftyp')
     throw Error('Проверьте формат файла.');
@@ -61,6 +58,7 @@ async function download(m: Material) {
       },
     }),
   );
+  await clearPartial(m.id).catch(() => {});
   await refreshLibrary();
 }
 export function storeFile(m: Material) {

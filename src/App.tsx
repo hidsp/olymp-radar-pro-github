@@ -1,3 +1,6 @@
+import { TutorSettings } from './components/Tutor';
+import { useReminders } from './components/Season';
+import { useClock } from './components/Dashboard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AiSettings, FormatId, GradeId, LevelId, Material, SubjectId, TrackItem } from './types';
 import { BY_ID, CATALOG } from './data/catalog';
@@ -5,7 +8,7 @@ import { usePersistentState } from './lib/storage';
 import { CATALOG_EVENT } from './lib/live';
 import { buildPlan } from './lib/plan';
 import { parseAiSettings } from './lib/validate';
-import { useProfile, setTrack, setPlan, setTheme } from './lib/profile';
+import { visit, useProfile, setTrack, setPlan, setTheme } from './lib/profile';
 import { Header } from './components/Header';
 import type { Page } from './components/Header';
 import { Footer } from './components/Footer';
@@ -75,8 +78,9 @@ const parseAiState = (value: unknown): AiSettings => {
 };
 
 export default function App() {
+  useReminders(CATALOG);
   const [page, setPage] = useState<Page>(() => pageFromHash());
-  const { theme, track, plan } = useProfile();
+  const { theme, track, plan, prefs } = useProfile();
   const [writeError, setWriteError] = useState(false);
   useEffect(() => {
     const warn = () => setWriteError(true);
@@ -86,6 +90,11 @@ export default function App() {
   const [ai, setAi] = usePersistentState<AiSettings>('orp-ai', DEFAULT_AI, parseAiState);
   const [preset, setPreset] = useState<CatalogPreset>({});
   const [detail, setDetail] = useState<Material | null>(null);
+  useClock(Boolean(detail) || page === 'plan' || page === 'track');
+  useEffect(() => {
+    if (detail && !detail.id.startsWith('personal-')) visit(detail.id);
+  }, [detail]);
+  const closeDetail = useCallback(() => setDetail(null), []);
   const [catalogVersion, setCatalogVersion] = useState(0);
 
   // Живая база приходит после первой отрисовки: счётчики и списки пересчитываются по событию.
@@ -97,7 +106,9 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    document.documentElement.style.fontSize = prefs.size + '%';
+    document.body.classList.toggle('focus-mode', prefs.focus);
+  }, [theme, prefs]);
 
   useEffect(() => {
     document.title = TITLES[page];
@@ -138,6 +149,18 @@ export default function App() {
     [navigate],
   );
 
+  useEffect(() => {
+    function search(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setDetail(null);
+        goPage('catalog');
+        requestAnimationFrame(() => document.getElementById('catalog-query')?.focus());
+      }
+    }
+    window.addEventListener('keydown', search);
+    return () => window.removeEventListener('keydown', search);
+  }, [goPage]);
   const openMaterial = useCallback((id: string) => {
     const material = BY_ID.get(id);
     if (material) setDetail(material);
@@ -190,7 +213,7 @@ export default function App() {
   );
 
   return (
-    <>
+    <TutorSettings.Provider value={ai}>
       <a className="skip-link" href="#content">
         К содержимому
       </a>
@@ -231,11 +254,25 @@ export default function App() {
           />
         )}
         {page === 'plan' && (
-          <PlanPage plan={plan} onSetPlan={setPlan} ai={ai} onSetAi={setAi} onOpenCatalog={openCatalog} />
+          <PlanPage
+            key={plan?.subject ?? 'new'}
+            plan={plan}
+            onSetPlan={setPlan}
+            ai={ai}
+            onSetAi={setAi}
+            onOpenCatalog={openCatalog}
+          />
         )}
         {page === 'about' && <AboutPage />}
       </main>
       <Footer onNavigate={goPage} />
+      <nav className="phone-nav" aria-label="Быстрые переходы">
+        {(['home', 'catalog', 'plan', 'track'] as const).map((id, i) => (
+          <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => goPage(id)}>
+            {['Главная', 'Каталог', 'Маршрут', 'Мой трек'][i]}
+          </button>
+        ))}
+      </nav>
       <Assistant
         track={track}
         hasPlan={Boolean(plan)}
@@ -249,12 +286,13 @@ export default function App() {
           key={detail.id}
           material={detail}
           trackItem={track[detail.id]}
-          onClose={() => setDetail(null)}
+          onClose={closeDetail}
+          onLesson={setDetail}
           onToggleTrack={toggleTrack}
           onSetStatus={setStatus}
           onSetNote={setNote}
         />
       )}
-    </>
+    </TutorSettings.Provider>
   );
 }

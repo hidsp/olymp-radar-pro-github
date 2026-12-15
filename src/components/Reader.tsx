@@ -1,3 +1,6 @@
+import { Tutor } from './Tutor';
+import { problems } from '../data/problems';
+import { lessons } from '../data/lessons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { recordLesson, snapshot, useProfile } from '../lib/profile';
 import { cachedFile, removeFile, storeFile, useLibrary } from '../lib/downloads';
@@ -68,7 +71,7 @@ function Embed({ media, id }: { media: Resource; id: string }) {
     </>
   );
 }
-function Video({ id, url }: { id: string; url: string }) {
+function Video({ id, url, finish }: { id: string; url: string; finish: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState(false);
   function remember(v: HTMLVideoElement | null, force = false) {
@@ -81,7 +84,7 @@ function Video({ id, url }: { id: string; url: string }) {
     const flush = () => remember(video, true);
     window.addEventListener('pagehide', flush);
     return () => {
-      flush();
+      if (video && Math.abs((snapshot().lessons[id]?.position ?? 0) - video.currentTime) < 1) flush();
       window.removeEventListener('pagehide', flush);
     };
   }, [id]);
@@ -101,21 +104,54 @@ function Video({ id, url }: { id: string; url: string }) {
         onTimeUpdate={(e) => remember(e.currentTarget)}
         onSeeked={(e) => remember(e.currentTarget, true)}
         onPause={(e) => remember(e.currentTarget, true)}
-        onEnded={() => recordLesson(id, { done: true })}
+        onEnded={finish}
         onError={() => setError(true)}
       />
+      <div className="study-tools">
+        <label>
+          Скорость{' '}
+          <select
+            onChange={(e) => {
+              if (ref.current) ref.current.playbackRate = Number(e.target.value);
+            }}
+            defaultValue="1"
+          >
+            {[0.75, 1, 1.25, 1.5, 1.75, 2, 2.5].map((x) => (
+              <option key={x} value={x}>
+                {x}×
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {error && <p role="alert">Видео недоступно. Проверьте подключение и формат MP4.</p>}
     </>
   );
 }
-export default function Reader({ material: m }: { material: Material }) {
+export default function Reader({ material: m, open }: { material: Material; open: (m: Material) => void }) {
   const media = resource(m.url);
   const entries = useLibrary();
   const offline = entries.some((f) => f.id === m.id && f.url === m.url);
   const [src, setSrc] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const lesson = useProfile().lessons[m.id];
+  const progress = useProfile().lessons;
+  const lesson = progress[m.id];
+  const related = problems.find((p) => p.lesson === m.id);
+  const [jump, setJump] = useState(0);
+  const course = [...lessons].reverse();
+  const index = course.findIndex((r) => r.id === m.id);
+  const next = index >= 0 ? course[index + 1] : undefined;
+  const [auto, setAuto] = useState(true);
+  function finish() {
+    recordLesson(m.id, { done: true });
+    if (next && auto) open(next);
+  }
+  const marks = lesson?.marks ?? [];
+  function go(position: number) {
+    recordLesson(m.id, { position });
+    setJump((n) => n + 1);
+  }
   useEffect(() => {
     let active = true;
     let object = '';
@@ -144,16 +180,18 @@ export default function Reader({ material: m }: { material: Material }) {
   }
   return (
     <section className="lesson">
-      {src &&
-        (media.kind === 'pdf' ? (
-          <Suspense fallback="Открываем PDF…">
-            <Pdf id={m.id} url={src} />
-          </Suspense>
-        ) : media.kind === 'mp4' ? (
-          <Video id={m.id} url={src} />
-        ) : (
-          <Embed media={media} id={m.id} />
-        ))}
+      <div key={jump}>
+        {src &&
+          (media.kind === 'pdf' ? (
+            <Suspense fallback="Открываем PDF…">
+              <Pdf id={m.id} url={src} />
+            </Suspense>
+          ) : media.kind === 'mp4' ? (
+            <Video id={m.id} url={src} finish={finish} />
+          ) : (
+            <Embed media={media} id={m.id} />
+          ))}
+      </div>
       <div className="study-tools">
         {m.download && (
           <button className="btn btn-secondary btn-sm" disabled={busy} onClick={toggle}>
@@ -166,6 +204,71 @@ export default function Reader({ material: m }: { material: Material }) {
         </small>
       </div>
       {message && <p role="alert">{message}</p>}
+      <div className="study-tools">
+        <button
+          className="chip"
+          disabled={marks.length >= 500}
+          onClick={() => {
+            const position =
+              media?.kind === 'mp4'
+                ? document.querySelector<HTMLVideoElement>('.lesson-video')?.currentTime
+                : lesson?.position;
+            recordLesson(m.id, { marks: [...new Set([...marks, position ?? 0])].sort((a, b) => a - b) });
+          }}
+        >
+          Добавить закладку
+        </button>
+        {marks.map((t) => (
+          <span key={t}>
+            <button className="chip" onClick={() => go(t)}>
+              {media.kind === 'pdf' ? 'Стр. ' + t : t.toFixed(1) + ' с'}
+            </button>
+            <button
+              className="chip"
+              aria-label={'Удалить закладку ' + t}
+              onClick={() => recordLesson(m.id, { marks: marks.filter((x) => x !== t) })}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <button
+          className="chip"
+          aria-pressed={!!lesson?.done}
+          onClick={() => recordLesson(m.id, { done: !lesson?.done })}
+        >
+          {lesson?.done ? 'Пройдено' : 'Завершить урок'}
+        </button>
+      </div>
+      {related && (
+        <Tutor topic={m.title} body={related.formula + ' · ' + related.question} solution={related.solution} />
+      )}
+      <textarea
+        className="note-area"
+        aria-label="Конспект урока"
+        maxLength={100000}
+        placeholder="Конспект урока"
+        value={lesson?.note ?? ''}
+        onChange={(e) => recordLesson(m.id, { note: e.target.value })}
+      />
+      {index >= 0 && (
+        <div className="study-tools">
+          <strong>
+            Микроэкономика · {course.filter((c) => progress[c.id]?.done).length} / {course.length}
+          </strong>
+          {course.map((c, i) => (
+            <button className="chip" key={c.id} disabled={i === index} onClick={() => open(c)}>
+              {i + 1}. {c.title} {progress[c.id]?.done ? '✓' : ''}
+            </button>
+          ))}
+          {next && (
+            <label>
+              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Следующий урок
+              автоматически
+            </label>
+          )}
+        </div>
+      )}
     </section>
   );
 }

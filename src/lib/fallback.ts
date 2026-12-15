@@ -113,7 +113,11 @@ interface ChatMessage {
 }
 
 // Единая точка вызова модели: настройки, лимит бесплатного шлюза и таймаут действуют для всех сценариев.
-async function callChat(settings: AiSettings, messages: ChatMessage[], temperature: number): Promise<string> {
+export async function callChat(
+  settings: AiSettings,
+  messages: ChatMessage[],
+  temperature: number,
+): Promise<string> {
   if (settings.enabled === false) {
     throw new Error(
       'Внешняя модель отключена в настройках. Включите галочку «Использовать внешнюю модель» или соберите план офлайн.',
@@ -212,6 +216,8 @@ export async function askAi(
   const options = { subject, format, grade: 'all', level: 'all', sort: 'recommended', page: 0 } as const;
   let choices = applyFilters(filtered, { ...options, query });
   if (!choices.length) {
+    const { related } = await import('./concepts');
+    const concepts = related(query, filtered);
     const { default: Fuse } = await import('fuse.js');
     const fuzzy = new Fuse(filtered, {
       keys: ['title', 'tags', 'desc'],
@@ -219,7 +225,7 @@ export async function askAi(
       ignoreLocation: true,
       includeScore: true,
     });
-    const scores = new Map<Material, number>();
+    const scores = new Map<Material, number>(concepts.slice(0, 16).map((m, i) => [m, 1.3 - i / 24]));
     for (const [word] of queryGroups(query).slice(0, 12)) {
       for (const result of fuzzy.search(word, { limit: 30 }))
         scores.set(result.item, (scores.get(result.item) ?? 0) + 1 - (result.score ?? 0));

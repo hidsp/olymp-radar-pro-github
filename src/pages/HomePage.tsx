@@ -19,8 +19,21 @@ interface Props {
   onSetAi: (settings: AiSettings) => void;
 }
 
-const TOP_SUBJECTS: SubjectId[] = ['math', 'physics', 'informatics', 'economics', 'chemistry', 'biology', 'astronomy', 'ai'];
-const AI_EXAMPLES = ['бесплатные курсы по физике', 'архив задач по информатике', 'олимпиады по экономике для 10 класса'];
+const TOP_SUBJECTS: SubjectId[] = [
+  'math',
+  'physics',
+  'informatics',
+  'economics',
+  'chemistry',
+  'biology',
+  'astronomy',
+  'ai',
+];
+const AI_EXAMPLES = [
+  'бесплатные курсы по физике',
+  'архив задач по информатике',
+  'олимпиады по экономике для 10 класса',
+];
 
 export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTrack, track, ai, onSetAi }: Props) {
   const [query, setQuery] = useState('');
@@ -46,9 +59,9 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
     setAiBusy(true);
     setAiError('');
     try {
-      const found=await askAi(ai, request, 'all', 'all');
+      const found = await askAi(ai, request, 'all', 'all');
       setAiPicks(found);
-      if(!found.length)setAiError('Нет совпадений. Попробуйте другое название или предмет.');
+      if (!found.length) setAiError('Нет совпадений. Попробуйте другое название или предмет.');
     } catch (error) {
       setAiError(error instanceof Error ? error.message : 'Не удалось получить ответ от модели.');
       setAiPicks([]);
@@ -64,8 +77,8 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
           <div className="hero-copy">
             <h1>Каталог, план и личный трек олимпиадной подготовки</h1>
             <p className="hero-lead">
-              Поиск по базе и открытым источникам, персональный план и трек прогресса. Каталог, план и трек работают офлайн после первой
-              загрузки, без регистрации и VPN.
+              Поиск по базе и открытым источникам, персональный план и трек прогресса. Каталог, план и трек
+              работают офлайн после первой загрузки, без регистрации и VPN.
             </p>
             <form
               className="hero-search"
@@ -96,6 +109,9 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
               </button>
               <button type="button" className="btn-link" onClick={() => onNavigate('plan')}>
                 Собрать маршрут подготовки
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => onNavigate('track')}>
+                Уроки и задачи
               </button>
             </div>
           </div>
@@ -128,7 +144,8 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
               </div>
             </dl>
             <p className="base-foot">
-              Живые записи добавляются скриптом, остальные проверены вручную · {META.checkedAt.split('-').reverse().join('.')}
+              Живые записи добавляются скриптом, остальные проверены вручную ·{' '}
+              {META.checkedAt.split('-').reverse().join('.')}
             </p>
           </aside>
         </div>
@@ -140,7 +157,8 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <div className="ai-home">
           <p>
-            Ищем в каталоге на устройстве. По желанию подключите внешнюю модель для сортировки результатов. Она получит запрос и названия подходящих материалов.
+            Ищем в каталоге на устройстве. По желанию подключите внешнюю модель для сортировки результатов. Она
+            получит запрос и названия подходящих материалов.
           </p>
           <form
             className="ai-search-form"
@@ -176,22 +194,35 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
           {(!aiReady || showAiSettings) && (
             <div className="ai-home-settings">
               <label className="check">
-                <input type="checkbox" checked={ai.enabled} onChange={(event) => onSetAi({ ...ai, enabled: event.target.checked })} />
+                <input
+                  type="checkbox"
+                  checked={ai.enabled}
+                  onChange={(event) => onSetAi({ ...ai, enabled: event.target.checked })}
+                />
                 <span>Использовать внешнюю модель</span>
               </label>
               <label className="field">
                 <span>Адрес API (Base URL)</span>
-                <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, apiKey:"", baseUrl: event.target.value })} placeholder="https://…/v1" />
+                <input
+                  value={ai.baseUrl}
+                  onChange={(event) => onSetAi({ ...ai, apiKey: '', baseUrl: event.target.value })}
+                  placeholder="https://…/v1"
+                />
               </label>
               <div className="field-row">
                 <label className="field">
                   <span>Модель</span>
-                  <input value={ai.model} onChange={(event) => onSetAi({ ...ai, model: event.target.value })} placeholder="имя модели" />
+                  <input
+                    value={ai.model}
+                    onChange={(event) => onSetAi({ ...ai, model: event.target.value })}
+                    placeholder="имя модели"
+                  />
                 </label>
                 <label className="field">
                   <span>Ключ</span>
                   <input
-                    type="password" autoComplete="off"
+                    type="password"
+                    autoComplete="off"
                     value={ai.apiKey}
                     onChange={(event) => onSetAi({ ...ai, apiKey: event.target.value })}
                     placeholder="если требуется"
@@ -215,7 +246,9 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
               {aiPicks.map((pick) => {
                 return (
                   <li key={pick.id}>
-                    <button className="btn-link" onClick={()=>onOpenMaterial(pick.id)}>{pick.title}</button>
+                    <button className="btn-link" onClick={() => onOpenMaterial(pick.id)}>
+                      {pick.title}
+                    </button>
                     <span className="muted">: {pick.why}</span>
                   </li>
                 );
@@ -236,7 +269,12 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
           {TOP_SUBJECTS.map((id) => {
             const def = SUBJECT_BY_ID[id];
             return (
-              <button key={id} type="button" className="subject-tile" onClick={() => onOpenCatalog({ subject: id })}>
+              <button
+                key={id}
+                type="button"
+                className="subject-tile"
+                onClick={() => onOpenCatalog({ subject: id })}
+              >
                 <span className="abbr">{def.short}</span>
                 <span className="name">{def.label}</span>
                 <span className="cnt">{SUBJECT_COUNTS[id] ?? 0}</span>
@@ -252,7 +290,12 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <div className="chips">
           {FORMATS.map((format) => (
-            <button key={format.id} type="button" className="chip" onClick={() => onOpenCatalog({ format: format.id as FormatId })}>
+            <button
+              key={format.id}
+              type="button"
+              className="chip"
+              onClick={() => onOpenCatalog({ format: format.id as FormatId })}
+            >
               {format.label}
             </button>
           ))}
@@ -262,7 +305,11 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
       <section className="section container">
         <div className="section-head">
           <h2>Открытые архивы онлайн-школ</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onOpenCatalog({ format: 'open-archives' })}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onOpenCatalog({ format: 'open-archives' })}
+          >
             Все архивы
           </button>
         </div>
@@ -282,7 +329,11 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
       <section className="section container">
         <div className="section-head">
           <h2>Действующие олимпиады сезона</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onOpenCatalog({ format: 'olympiads' })}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => onOpenCatalog({ format: 'olympiads' })}
+          >
             Все олимпиады
           </button>
         </div>
@@ -308,15 +359,16 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <ul className="principle-list">
           <li className="principle">
-            <b>Только проверенные источники.</b> Каждая карточка ведёт на официальный сайт: olimpiada.ru, Сириус, МЦНМО, ВШЭ, МФТИ, AoPS,
-            USACO Guide и другие.
+            <b>Только проверенные источники.</b> Каждая карточка ведёт на официальный сайт: olimpiada.ru, Сириус,
+            МЦНМО, ВШЭ, МФТИ, AoPS, USACO Guide и другие.
           </li>
           <li className="principle">
-            <b>Работает в РФ без VPN.</b> Сайт не обращается к заблокированным API, использует локальные шрифты и работает офлайн в вашем
-            браузере.
+            <b>Работает в РФ без VPN.</b> Сайт не обращается к заблокированным API, использует локальные шрифты и
+            работает офлайн в вашем браузере.
           </li>
           <li className="principle">
-            <b>Личные данные остаются у вас.</b> «Мой трек» и заметки хранятся в localStorage устройства, экспорт в один клик в JSON.
+            <b>Личные данные остаются у вас.</b> «Мой трек» и заметки хранятся в localStorage устройства, экспорт в
+            один клик в JSON.
           </li>
         </ul>
       </section>

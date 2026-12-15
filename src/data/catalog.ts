@@ -17,10 +17,12 @@ const resolveAccess = (m: Material): AccessId => {
   return m.formats.includes('intensives') ? 'selective' : 'free';
 };
 
-const all: Material[] = [...OLYMPIADS, ...OLYMPIADS_EXTRA, ...PLATFORMS, ...PLATFORMS_EXTRA,...lessons].map((m) => ({
-  ...m,
-  access: resolveAccess(m),
-}));
+const all: Material[] = [...OLYMPIADS, ...OLYMPIADS_EXTRA, ...PLATFORMS, ...PLATFORMS_EXTRA, ...lessons].map(
+  (m) => ({
+    ...m,
+    access: resolveAccess(m),
+  }),
+);
 
 // Одна и та же страница не должна попадать в базу дважды: сравниваем адрес без схемы,
 // www и хвостового слэша в пределах одного предмета (общие порталы остаются рабочими).
@@ -116,7 +118,7 @@ const DEADLINE_RE = new RegExp(`(?:до|по)\\s+(\\d{1,2})\\s+(${Object.keys(MO
 // Диапазоны «с 4 по 11 декабря», «28-29 ноября», «28 и 29 ноября»: берём последний день.
 const RANGE_RE = new RegExp(`(\\d{1,2})\\s*(?:-|–|—|и)\\s*(\\d{1,2})\\s+(${Object.keys(MONTHS).join('|')})`, 'i');
 
-const parseDeadline = (status: string, now: Date): Date | null => {
+export const parseDeadline = (status: string, now: Date): Date | null => {
   const range = status.match(RANGE_RE);
   const match = status.match(DEADLINE_RE);
   const day = range ? Number(range[2]) : match ? Number(match[1]) : NaN;
@@ -124,10 +126,14 @@ const parseDeadline = (status: string, now: Date): Date | null => {
   if (!Number.isFinite(day) || day < 1) return null;
   const month = MONTHS[monthName.toLowerCase()];
   if (month === undefined) return null;
-  const year = now.getFullYear();
+  const explicit = status.match(
+    /(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(20\d{2})/i,
+  );
+  const year = explicit ? Number(explicit[1]) : now.getFullYear();
   const deadline = new Date(year, month, day, 23, 59, 59, 999);
   // Сезон идёт с осени по весну: прошедший более полугода назад срок относится к следующему сезону.
-  if (deadline.getTime() < now.getTime() - 180 * 24 * 60 * 60 * 1000) deadline.setFullYear(year + 1);
+  if (deadline.getMonth() !== month) return null;
+  if (!explicit && deadline.getTime() < now.getTime() - 180 * 24 * 60 * 60 * 1000) deadline.setFullYear(year + 1);
   return deadline;
 };
 
@@ -142,13 +148,12 @@ const ONGOING_STATUS = /регистрация открыта|при[её]м з�
 export const isActiveOlympiad = (material: Material, now: Date = new Date()): boolean => {
   if (!material.formats.includes('olympiads') || !material.status) return false;
   if (INACTIVE_STATUS.test(material.status) || FUTURE_STATUS.test(material.status)) return false;
-  const deadline = parseDeadline(material.status, now);
+  const deadline = parseDeadline(material.status, material.checkedAt ? new Date(material.checkedAt) : now);
   if (deadline) return deadline.getTime() >= now.getTime();
   return ONGOING_STATUS.test(material.status);
 };
 
 export const ACTIVE_OLYMPIADS = CATALOG.filter((m) => isActiveOlympiad(m));
-
 
 export const SUBJECT_COUNTS = CATALOG.reduce(
   (acc, m) => {

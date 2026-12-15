@@ -1,3 +1,4 @@
+import { Season } from '../components/Season';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CATALOG, META, SUBJECT_COUNTS } from '../data/catalog';
@@ -27,6 +28,9 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
   const [level, setLevel] = useState<LevelId | 'all'>('all');
   const [format, setFormat] = useState<FormatId | 'all'>('all');
   const [query, setQuery] = useState('');
+  const [topic, setTopic] = useState('');
+  const [direct, setDirect] = useState(false);
+  const [region, setRegion] = useState('');
   const [sort, setSort] = useState<'recommended' | 'az' | 'level'>('recommended');
   const [page, setPage] = useState(0);
   const [catalogVersion, setCatalogVersion] = useState(0);
@@ -47,15 +51,29 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
     setQuery(preset.query ?? '');
     setGrade('all');
     setLevel('all');
+    setDirect(false);
+    setTopic('');
+    setRegion('');
     setSort('recommended');
     setPage(0);
   }, [preset]);
 
   const filtered = useMemo(
-    () => applyFilters(CATALOG, { subject, grade, level, format, query, sort, page: 0 }),
-    [subject, grade, level, format, query, sort, catalogVersion],
+    () =>
+      applyFilters(
+        CATALOG.filter(
+          (m) =>
+            (!topic || m.tags.includes(topic)) &&
+            (!direct || m.noVpn === true) &&
+            (!region ||
+              [m.title, m.desc, m.org, ...m.tags].join(' ').toLowerCase().includes(region.toLowerCase())),
+        ),
+        { subject, grade, level, format, query, sort, page: 0 },
+      ),
+    [subject, grade, level, format, query, sort, catalogVersion, region, direct, topic],
   );
 
+  useEffect(() => setTopic(''), [subject]);
   const formatCounts = useMemo(() => {
     void catalogVersion;
     return FORMATS.reduce(
@@ -69,7 +87,16 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
 
   const visible = filtered.slice(0, (page + 1) * PAGE_SIZE);
   const hasMore = filtered.length > visible.length;
-  const dirty = subject !== 'all' || grade !== 'all' || level !== 'all' || format !== 'all' || query !== '' || sort !== 'recommended';
+  const dirty =
+    !!topic ||
+    !!region ||
+    direct ||
+    subject !== 'all' ||
+    grade !== 'all' ||
+    level !== 'all' ||
+    format !== 'all' ||
+    query !== '' ||
+    sort !== 'recommended';
 
   const thin = filtered.length < 4;
   const showSources = dirty || thin;
@@ -77,15 +104,24 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
   const [aiError, setAiError] = useState('');
   const [aiPicks, setAiPicks] = useState<Awaited<ReturnType<typeof askAi>>>([]);
   const searchLinks = useMemo(() => buildSearchLinks(query, subject, format), [query, subject, format]);
-  const similar = useMemo(() => findSimilar(CATALOG, subject, format, filtered.slice(0, 3).map((m) => m.id)), [subject, format, filtered]);
+  const similar = useMemo(
+    () =>
+      findSimilar(
+        CATALOG,
+        subject,
+        format,
+        filtered.slice(0, 3).map((m) => m.id),
+      ),
+    [subject, format, filtered],
+  );
 
   const runAi = async () => {
     setAiBusy(true);
     setAiError('');
     try {
-      const found=await askAi(ai, query, subject, format);
+      const found = await askAi(ai, query, subject, format);
       setAiPicks(found);
-      if(!found.length)setAiError('Нет совпадений. Попробуйте другое название или предмет.');
+      if (!found.length) setAiError('Нет совпадений. Попробуйте другое название или предмет.');
     } catch (error) {
       setAiError(error instanceof Error ? error.message : 'Не удалось получить ответ от модели.');
       setAiPicks([]);
@@ -100,14 +136,19 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
     setLevel('all');
     setFormat('all');
     setQuery('');
+    setDirect(false);
+    setTopic('');
+    setRegion('');
     setSort('recommended');
     setPage(0);
   };
 
-  const update = <T,>(setter: (value: T) => void) => (value: T) => {
-    setter(value);
-    setPage(0);
-  };
+  const update =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value);
+      setPage(0);
+    };
 
   return (
     <div className="container">
@@ -127,6 +168,7 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
         </div>
       </div>
 
+      <Season items={filtered} open={onOpenMaterial} />
       <div className="filters">
         <div className="filter-row">
           <div className="field">
@@ -141,7 +183,12 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
                 placeholder="«всеросс», «эконом», «Сириус»…"
               />
               {query && (
-                <button type="button" className="icon-btn" onClick={() => update<string>(setQuery)('')} aria-label="Очистить поиск">
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => update<string>(setQuery)('')}
+                  aria-label="Очистить поиск"
+                >
                   <X size={14} aria-hidden />
                 </button>
               )}
@@ -150,7 +197,11 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
 
           <label className="field">
             <span className="field-label">Предмет</span>
-            <select className="select" value={subject} onChange={(event) => update<SubjectId | 'all'>(setSubject)(event.target.value as SubjectId | 'all')}>
+            <select
+              className="select"
+              value={subject}
+              onChange={(event) => update<SubjectId | 'all'>(setSubject)(event.target.value as SubjectId | 'all')}
+            >
               <option value="all">Все предметы</option>
               {SUBJECTS.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -162,7 +213,11 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
 
           <label className="field">
             <span className="field-label">Класс</span>
-            <select className="select" value={grade} onChange={(event) => update<GradeId | 'all'>(setGrade)(event.target.value as GradeId | 'all')}>
+            <select
+              className="select"
+              value={grade}
+              onChange={(event) => update<GradeId | 'all'>(setGrade)(event.target.value as GradeId | 'all')}
+            >
               <option value="all">Все классы</option>
               {FILTER_GRADES.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -174,7 +229,11 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
 
           <label className="field">
             <span className="field-label">Уровень</span>
-            <select className="select" value={level} onChange={(event) => update<LevelId | 'all'>(setLevel)(event.target.value as LevelId | 'all')}>
+            <select
+              className="select"
+              value={level}
+              onChange={(event) => update<LevelId | 'all'>(setLevel)(event.target.value as LevelId | 'all')}
+            >
               <option value="all">Любой уровень</option>
               {LEVELS.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -189,7 +248,11 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
             <select
               className="select sort-select"
               value={sort}
-              onChange={(event) => update<'recommended' | 'az' | 'level'>(setSort)(event.target.value as 'recommended' | 'az' | 'level')}
+              onChange={(event) =>
+                update<'recommended' | 'az' | 'level'>(setSort)(
+                  event.target.value as 'recommended' | 'az' | 'level',
+                )
+              }
             >
               <option value="recommended">Сначала рекомендуемые</option>
               <option value="az">По алфавиту</option>
@@ -198,9 +261,39 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
           </label>
         </div>
 
+        <div className="study-tools">
+          <label>
+            Тема{' '}
+            <select value={topic} onChange={(e) => update(setTopic)(e.target.value)}>
+              <option value="">Все темы</option>
+              {Array.from(
+                new Set(CATALOG.filter((m) => subject === 'all' || subject === m.subject).flatMap((m) => m.tags)),
+              )
+                .sort()
+                .map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+            </select>
+          </label>
+          <input
+            aria-label="Регион в описании"
+            placeholder="Регион в описании"
+            value={region}
+            onChange={(e) => update(setRegion)(e.target.value)}
+          />
+          <label>
+            <input type="checkbox" checked={direct} onChange={(e) => update(setDirect)(e.target.checked)} />{' '}
+            Подтверждено без VPN
+          </label>
+        </div>
         <div className="filter-second">
           <div className="chips" role="group" aria-label="Формат подготовки">
-            <button type="button" className="chip" aria-pressed={format === 'all'} onClick={() => update<FormatId | 'all'>(setFormat)('all')}>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={format === 'all'}
+              onClick={() => update<FormatId | 'all'>(setFormat)('all')}
+            >
               Все форматы · {CATALOG.length}
             </button>
             {FORMATS.map((f) => (
@@ -237,7 +330,9 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
       {visible.length === 0 ? (
         <div className="empty">
           <b>Ничего не нашлось</b>
-          <p>Попробуйте убрать часть фильтров или поискать по синонимам: «всош» = «всеросс», «эконом» = «экономика».</p>
+          <p>
+            Попробуйте убрать часть фильтров или поискать по синонимам: «всош» = «всеросс», «эконом» = «экономика».
+          </p>
           <button type="button" className="btn btn-secondary" onClick={reset}>
             Сбросить фильтры
           </button>
@@ -245,7 +340,13 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
       ) : (
         <div className="card-grid">
           {visible.map((material) => (
-            <MaterialCard key={material.id} material={material} tracked={Boolean(track[material.id])} onOpen={onOpenMaterial} onToggleTrack={onToggleTrack} />
+            <MaterialCard
+              key={material.id}
+              material={material}
+              tracked={Boolean(track[material.id])}
+              onOpen={onOpenMaterial}
+              onToggleTrack={onToggleTrack}
+            />
           ))}
         </div>
       )}
@@ -256,7 +357,8 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
             <h2>Поиск в открытых источниках</h2>
           </div>
           <p className="muted">
-            Готовые запросы в поисковики по текущим фильтрам. Бесплатно, без ключей и VPN. Пригодятся, когда в базе мало материалов.
+            Готовые запросы в поисковики по текущим фильтрам. Бесплатно, без ключей и VPN. Пригодятся, когда в базе
+            мало материалов.
           </p>
           <div className="chips">
             {searchLinks.map((link) => (
@@ -273,7 +375,13 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
               </div>
               <div className="card-grid">
                 {similar.map((material) => (
-                  <MaterialCard key={material.id} material={material} tracked={Boolean(track[material.id])} onOpen={onOpenMaterial} onToggleTrack={onToggleTrack} />
+                  <MaterialCard
+                    key={material.id}
+                    material={material}
+                    tracked={Boolean(track[material.id])}
+                    onOpen={onOpenMaterial}
+                    onToggleTrack={onToggleTrack}
+                  />
                 ))}
               </div>
             </>
@@ -283,26 +391,39 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
             <summary>Внешняя модель для подбора (необязательно)</summary>
             <div className="ai-settings">
               <p className="hint">
-                Без подключения модели подбор работает по локальной базе. Свой OpenAI-совместимый API можно указать здесь.
-                Ключ хранится только в этом браузере и уходит лишь на ваш адрес.
+                Без подключения модели подбор работает по локальной базе. Свой OpenAI-совместимый API можно указать
+                здесь. Ключ хранится только в этом браузере и уходит лишь на ваш адрес.
               </p>
               <label className="check">
-                <input type="checkbox" checked={ai.enabled} onChange={(event) => onSetAi({ ...ai, enabled: event.target.checked })} />
+                <input
+                  type="checkbox"
+                  checked={ai.enabled}
+                  onChange={(event) => onSetAi({ ...ai, enabled: event.target.checked })}
+                />
                 <span>Использовать внешнюю модель</span>
               </label>
               <label className="field">
                 <span>Адрес API (Base URL)</span>
-                <input value={ai.baseUrl} onChange={(event) => onSetAi({ ...ai, apiKey:"", baseUrl: event.target.value })} placeholder="https://…/v1" />
+                <input
+                  value={ai.baseUrl}
+                  onChange={(event) => onSetAi({ ...ai, apiKey: '', baseUrl: event.target.value })}
+                  placeholder="https://…/v1"
+                />
               </label>
               <div className="field-row">
                 <label className="field">
                   <span>Модель</span>
-                  <input value={ai.model} onChange={(event) => onSetAi({ ...ai, model: event.target.value })} placeholder="имя модели" />
+                  <input
+                    value={ai.model}
+                    onChange={(event) => onSetAi({ ...ai, model: event.target.value })}
+                    placeholder="имя модели"
+                  />
                 </label>
                 <label className="field">
                   <span>Ключ</span>
                   <input
-                    type="password" autoComplete="off"
+                    type="password"
+                    autoComplete="off"
                     value={ai.apiKey}
                     onChange={(event) => onSetAi({ ...ai, apiKey: event.target.value })}
                     placeholder="если требуется"
@@ -321,9 +442,11 @@ export function CatalogPage({ preset, track, ai, onSetAi, onOpenMaterial, onTogg
                 <ul className="ai-picks">
                   {aiPicks.map((pick) => {
                     return (
-                  <li key={pick.id}>
-                    <button className="btn-link" onClick={()=>onOpenMaterial(pick.id)}>{pick.title}</button>
-                    <span className="muted">: {pick.why}</span>
+                      <li key={pick.id}>
+                        <button className="btn-link" onClick={() => onOpenMaterial(pick.id)}>
+                          {pick.title}
+                        </button>
+                        <span className="muted">: {pick.why}</span>
                       </li>
                     );
                   })}

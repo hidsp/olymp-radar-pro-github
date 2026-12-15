@@ -2592,3 +2592,51 @@ html[data-theme='dark'] .theme-icon-moon {
 .masthead-inner {flex-wrap:wrap;gap:4px}
 }
 @media(max-width:355px){.header-inner .logo-mark {display:none}}
+.desk details,.problem,.practice {background:var(--surface);border:1px solid var(--line);margin:12px 0;padding:16px}
+.desk summary {cursor:pointer;font-weight:600}
+.desk p,.problem p {margin:10px 0}
+.study-tools select {background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:8px;max-width:100%}
+.heat {display:grid;grid-template-columns:repeat(14,1fr);gap:4px;max-width:420px}
+.heat span {background:var(--mint);aspect-ratio:1}
+.share {flex:1 1 100%;min-width:0}
+.share img {display:block;max-width:100%}
+.share input {width:100%}
+.equation {overflow:auto;padding:20px 0;font-size:1.2rem}
+.focus-mode :is(.masthead,footer,.assistant-launcher){display:none}
+.focus-mode .drawer.is-reader {width:100vw}
+.focus-mode .drawer-body {max-width:960px;margin:auto;width:100%}
+@media print {
+ .masthead,header,footer,.plan-form,.study-tools,.assistant-launcher,.ai-connect,.icon-btn {display:none!important}
+ .plan-layout,.plan-result {display:block!important}
+ .week-card {break-inside:avoid}
+}
+.season {margin:12px auto;padding:15px 0;border-block:1px solid var(--line)}
+.season summary {font-weight:600;cursor:pointer}
+.season p {font-size:.9rem;color:var(--muted);margin:12px 0}
+.study-tools label {min-width:0;max-width:100%}
+.phone-nav {display:none}
+@media screen and (max-width:720px){
+ body {padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ .phone-nav {position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);z-index:28;padding-bottom:env(safe-area-inset-bottom)}
+ .phone-nav button {padding:16px 1px;color:var(--muted);font:500 13px var(--font-body)}
+ .phone-nav [aria-current] {color:var(--accent);box-shadow:inset 0 2px var(--accent)}
+ .assistant-launcher {bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+.phone-nav button {border:0;background:transparent;cursor:pointer}
+.hero-copy,.hero-search,.material-card,.card-foot,.card-actions,.base-panel,.hero-grid>*,.card-grid>* {min-width:0}
+.card-title,.card-org,.card-tags,.hero-copy h1,.base-panel,.card-meta,.hero-actions .btn {overflow-wrap:anywhere;white-space:normal}
+.card-foot,.card-actions {flex-wrap:wrap}
+main .container {animation:none}
+main > section.section,.card-grid .material-card {content-visibility:auto;contain-intrinsic-size:auto 380px}
+@media(max-width:720px){
+ .hero-grid,.card-grid,.filter-row,.plan-layout {grid-template-columns:minmax(0,1fr)}
+ .hero-actions .btn {height:auto}
+ .hero-copy h1 {font-size:clamp(28px,8.5vw,39px)}
+ .card-tags {flex-wrap:wrap}
+ .study-tools select {max-width:100%;width:100%}
+}
+
+.btn.btn-ghost {color:var(--ink-soft)}
+@media(max-width:720px){
+ .card-grid > *, .ai-home-settings,.plan-weeks > .week-card {animation:none}
+}

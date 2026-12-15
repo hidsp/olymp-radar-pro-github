@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Bundle, Usage } from './Bundle';
 import { BY_ID } from '../data/catalog';
 import { lessons } from '../data/lessons';
 import { removeFile, useLibrary } from '../lib/downloads';
@@ -58,6 +59,10 @@ export function Library({ open }: { open: (m: Material) => void }) {
         <button className="btn btn-primary btn-sm">Открыть урок</button>
       </form>
       {error && <p role="alert">{error}</p>}
+      <div className="study-tools">
+        <Bundle items={lessons} label="Скачать курс" />
+        <Usage />
+      </div>
       <h3>Загрузки · {entries.length}</h3>
       {entries.length === 0 && <p>Откройте урок с разрешением на скачивание и выберите «Скачать для офлайна».</p>}
       {entries.map((f) => (

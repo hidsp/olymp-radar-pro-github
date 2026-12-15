@@ -12,3 +12,4 @@ Thumbs.db
 native/build/
 *.jks
 native/keystore/
+.lighthouseci/
