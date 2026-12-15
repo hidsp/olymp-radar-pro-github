@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Маршруты приложения живут во фрагменте адреса (#/catalog), а поисковики фрагменты
+     не индексируют: в карте остаётся один реальный адрес сайта. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://olymp-radar-pro.surge.sh/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

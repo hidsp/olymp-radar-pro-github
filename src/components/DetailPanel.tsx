@@ -1,0 +1,195 @@
+import { ArrowUpRight, Check, Copy, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Material, TrackItem } from '../types';
+import { FORMAT_BY_ID, GRADE_BY_ID, LEVEL_BY_ID, SUBJECT_BY_ID } from '../data/taxonomy';
+import { formatDate, hostOf } from '../lib/format';
+import { useCopy } from '../lib/storage';
+
+interface Props {
+  material: Material;
+  trackItem?: TrackItem;
+  onClose: () => void;
+  onToggleTrack: (id: string) => void;
+  onSetStatus: (id: string, status: TrackItem['status']) => void;
+  onSetNote: (id: string, note: string) => void;
+}
+
+const STATUSES: { id: TrackItem['status']; label: string }[] = [
+  { id: 'planned', label: 'В планах' },
+  { id: 'active', label: 'В работе' },
+  { id: 'done', label: 'Пройдено' },
+];
+
+export function DetailPanel({ material, trackItem, onClose, onToggleTrack, onSetStatus, onSetNote }: Props) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [copied, copy] = useCopy();
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+  const subject = SUBJECT_BY_ID[material.subject];
+  const level = LEVEL_BY_ID[material.level];
+
+  // Шторка уезжает за 150 мс и только потом снимается с экрана.
+  const close = useCallback(() => {
+    if (closeTimer.current !== null) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, 150);
+  }, [onClose]);
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    // Запоминаем кнопку, которая открыла панель, и возвращаем на неё фокус при закрытии:
+    // иначе после Escape клавиатура остаётся «в никуда».
+    const opener = document.activeElement as HTMLElement | null;
+    document.body.classList.add('is-locked');
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+      if (event.key === 'Tab' && panelRef.current) {
+        const nodes = panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+        );
+        if (!nodes.length) return;
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.classList.remove('is-locked');
+      document.removeEventListener('keydown', onKey);
+      opener?.focus?.();
+    };
+  }, [close]);
+
+  return (
+    <>
+      <div className={`overlay${closing ? ' is-closing' : ''}`} onClick={close} aria-hidden="true" />
+      <aside
+        className={`drawer${closing ? ' is-closing' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="material-title"
+        ref={panelRef}
+      >
+        <div className="drawer-head">
+          <span className="badge accent">{FORMAT_BY_ID[material.formats[0]]?.short}</span>
+          <button ref={closeRef} type="button" className="icon-btn" onClick={close} aria-label="Закрыть карточку">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="drawer-body">
+          <h2 id="material-title">{material.title}</h2>
+          <p className="drawer-org">
+            {material.org} · <a href={material.url} target="_blank" rel="noopener noreferrer">{hostOf(material.url)}</a>
+          </p>
+
+          <div className="card-badges">
+            <span className="badge accent">{subject?.label}</span>
+            <span className="badge plain">{level.short}</span>
+            <span className="badge plain">{material.scope === 'ru' ? 'Россия' : 'Мир'}</span>
+            <span className="badge plain">{material.lang === 'ru' ? 'Русский' : 'English'}</span>
+          </div>
+
+          {material.status && (
+            <div className="detail-note">
+              <span>{material.status}</span>
+            </div>
+          )}
+
+          <div className="detail-section">
+            <h3>Описание</h3>
+            <p>{material.desc}</p>
+          </div>
+
+          <div className="detail-section">
+            <h3>Параметры</h3>
+            <dl className="meta-list">
+              <div className="meta-item">
+                <dt>Классы</dt>
+                <dd>{material.grades.map((g) => GRADE_BY_ID[g]?.short ?? g).join(', ')}</dd>
+              </div>
+              <div className="meta-item">
+                <dt>Уровень</dt>
+                <dd>{level.label}</dd>
+              </div>
+              <div className="meta-item">
+                <dt>Форматы</dt>
+                <dd>{material.formats.map((f) => FORMAT_BY_ID[f]?.short ?? f).join(', ')}</dd>
+              </div>
+              <div className="meta-item">
+                <dt>Источник</dt>
+                <dd>{hostOf(material.url)}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="detail-section">
+            <h3>Добавить к подготовке</h3>
+            <div className="drawer-actions" style={{ marginTop: 0 }}>
+              <button type="button" className="btn btn-primary" onClick={() => onToggleTrack(material.id)}>
+                {trackItem ? 'В треке' : 'Добавить в трек'}
+              </button>
+              <a className="btn btn-secondary" href={material.url} target="_blank" rel="noopener noreferrer">
+                На сайт <ArrowUpRight size={16} />
+              </a>
+            </div>
+            {trackItem && (
+              <>
+                <div className="status-row" style={{ marginTop: 12 }}>
+                  {STATUSES.map((status) => (
+                    <button
+                      key={status.id}
+                      type="button"
+                      className="status-btn"
+                      aria-pressed={trackItem.status === status.id}
+                      onClick={() => onSetStatus(material.id, status.id)}
+                    >
+                      {status.label}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  className="note-area"
+                  placeholder="Заметка: что решить, что повторить, где застрял"
+                  value={trackItem.note}
+                  onChange={(event) => onSetNote(material.id, event.target.value)}
+                  aria-label="Заметка о материале"
+                />
+              </>
+            )}
+          </div>
+
+          <div className="detail-section" style={{ paddingBottom: 0 }}>
+            <h3>Ссылка</h3>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <a className="mini-link" href={material.url} target="_blank" rel="noopener noreferrer" style={{ flex: 1 }}>
+                {material.url}
+              </a>
+              <button type="button" className="ghost-icon" aria-label="Скопировать ссылку" onClick={() => copy(material.url)}>
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+              </button>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 10 }}>
+              Ссылка проверена {formatDate(material.checkedAt)}
+            </p>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F6F2EA" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="OlympRadar Pro — олимпиадный навигатор: 300+ проверенных материалов по 18 предметам. Курсы, архивы задач, тренажёры и пробники. Бесплатно, из РФ без VPN."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://olymp-radar-pro.surge.sh/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OlympRadar Pro" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:url" content="https://olymp-radar-pro.surge.sh/" />
+    <meta property="og:title" content="OlympRadar Pro — олимпиадный навигатор" />
+    <meta
+      property="og:description"
+      content="Каталог, план подготовки и личный трек: 300+ бесплатных материалов по 18 предметам. Без регистрации и VPN."
+    />
+    <meta property="og:image" content="https://olymp-radar-pro.surge.sh/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Радар олимпиадной подготовки: кольца и отметки олимпиад" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OlympRadar Pro — олимпиадный навигатор" />
+    <meta
+      name="twitter:description"
+      content="Каталог, план подготовки и личный трек: 300+ бесплатных материалов по 18 предметам."
+    />
+    <meta name="twitter:image" content="https://olymp-radar-pro.surge.sh/og.png" />
+    <script>
+      // Тема до первой отрисовки: иначе в тёмном режиме мелькает светлый фон.
+      try {
+        var theme = JSON.parse(localStorage.getItem('orp-theme') || '"light"');
+        var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+    <title>OlympRadar Pro — олимпиадный навигатор</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

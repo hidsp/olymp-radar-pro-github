@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.scratch/
+*.tsbuildinfo
+.validate-log.txt
+url-report.txt
+new-materials.json
+.env
+.env.*
+.DS_Store
+Thumbs.db
+native/build/
+*.jks
+native/keystore/

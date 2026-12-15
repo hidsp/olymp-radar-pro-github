@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { AiSettings, FormatId, GradeId, LevelId, Material, StudyPlan, SubjectId, ThemeMode, TrackItem } from './types';
+import { BY_ID, CATALOG } from './data/catalog';
+import { usePersistentState } from './lib/storage';
+import { CATALOG_EVENT } from './lib/live';
+import { buildPlan, sanitizePlan } from './lib/plan';
+import { parseAiSettings, parseTheme, parseTrack } from './lib/validate';
+import { Header } from './components/Header';
+import type { Page } from './components/Header';
+import { Footer } from './components/Footer';
+import { DetailPanel } from './components/DetailPanel';
+import { Assistant } from './components/Assistant';
+import { HomePage } from './pages/HomePage';
+import { CatalogPage } from './pages/CatalogPage';
+import { TrackPage } from './pages/TrackPage';
+import { PlanPage } from './pages/PlanPage';
+import { AboutPage } from './pages/AboutPage';
+
+export type TrackMap = Record<string, TrackItem>;
+
+export interface CatalogPreset {
+  subject?: string;
+  format?: FormatId;
+  query?: string;
+}
+
+// Бесплатный OpenAI-совместимый шлюз без ключа и регистрации. Работает из РФ, CORS открыт.
+// По умолчанию внешняя модель выключена: запрос уходит в интернет только с согласия пользователя.
+const DEFAULT_AI: AiSettings = { baseUrl: 'https://text.pollinations.ai/openai', model: 'openai', apiKey: '', enabled: false };
+
+const PAGES: Page[] = ['home', 'catalog', 'track', 'plan', 'about'];
+
+const TITLES: Record<Page, string> = {
+  home: 'OlympRadar Pro — олимпиадный навигатор',
+  catalog: 'Каталог материалов — OlympRadar Pro',
+  track: 'Мой трек подготовки — OlympRadar Pro',
+  plan: 'План подготовки — OlympRadar Pro',
+  about: 'О проекте — OlympRadar Pro',
+};
+
+const AI_MIGRATION_KEY = 'orp-ai-migrated';
+
+const hashFor = (page: Page) => (page === 'home' ? '#/' : `#/${page}`);
+
+const prefersDark = (): boolean => {
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+};
+
+const pageFromHash = (): Page => {
+  const raw = window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  // Якорь раздела внутри каталога (#open-sources) после F5 остаётся каталогом, а не главной.
+  if (raw === 'open-sources') return 'catalog';
+  return (PAGES as string[]).includes(raw) ? (raw as Page) : 'home';
+};
+
+// Разовая миграция: у старых посетителей в localStorage могли остаться пустые настройки модели.
+// Флаг не даёт повторять её при каждой загрузке и возвращать адрес тому, кто отключил модель.
+const parseAiState = (value: unknown): AiSettings => {
+  const settings = parseAiSettings(value, DEFAULT_AI);
+  if (!settings.enabled) return settings;
+  try {
+    if (localStorage.getItem(AI_MIGRATION_KEY) === '1') return settings;
+    localStorage.setItem(AI_MIGRATION_KEY, '1');
+  } catch {
+    return settings;
+  }
+  if (settings.baseUrl.trim() && settings.model.trim()) return settings;
+  return {
+    ...settings,
+    baseUrl: settings.baseUrl.trim() || DEFAULT_AI.baseUrl,
+    model: settings.model.trim() || DEFAULT_AI.model,
+  };
+};
+
+export default function App() {
+  const [page, setPage] = useState<Page>(() => pageFromHash());
+  const [theme, setTheme] = usePersistentState<ThemeMode>('orp-theme', prefersDark() ? 'dark' : 'light', parseTheme);
+  const [track, setTrack] = usePersistentState<TrackMap>('orp-track', {}, parseTrack);
+  const [plan, setPlan] = usePersistentState<StudyPlan | null>('orp-plan', null, sanitizePlan);
+  const [ai, setAi] = usePersistentState<AiSettings>('orp-ai', DEFAULT_AI, parseAiState);
+  const [preset, setPreset] = useState<CatalogPreset>({});
+  const [detail, setDetail] = useState<Material | null>(null);
+  const [catalogVersion, setCatalogVersion] = useState(0);
+
+  // Живая база приходит после первой отрисовки: счётчики и списки пересчитываются по событию.
+  useEffect(() => {
+    const onCatalogUpdate = () => setCatalogVersion((v) => v + 1);
+    window.addEventListener(CATALOG_EVENT, onCatalogUpdate);
+    return () => window.removeEventListener(CATALOG_EVENT, onCatalogUpdate);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    document.title = TITLES[page];
+  }, [page]);
+
+  // Адрес страницы: F5, «назад/вперёд» и ссылка на раздел ведут в тот же раздел.
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash;
+      if (hash && !hash.startsWith('#/')) return; // якорь внутри страницы раздел не меняет
+      setPage(pageFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const navigate = useCallback((next: Page) => {
+    setPage(next);
+    const hash = hashFor(next);
+    if (window.location.hash !== hash) window.location.hash = hash;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Переход из шапки и подвала открывает каталог без старых фильтров.
+  const goPage = useCallback(
+    (next: Page) => {
+      if (next === 'catalog') setPreset({});
+      navigate(next);
+    },
+    [navigate],
+  );
+
+  const openCatalog = useCallback(
+    (next: CatalogPreset) => {
+      setPreset(next);
+      navigate('catalog');
+    },
+    [navigate],
+  );
+
+  const openMaterial = useCallback((id: string) => {
+    const material = BY_ID.get(id);
+    if (material) setDetail(material);
+  }, []);
+
+  // Ассистент собирает план теми же средствами, что и страница «План», и сохраняет его сразу.
+  const applyAssistantPlan = useCallback(
+    (params: { subject: SubjectId; grade: GradeId; level: LevelId; weeks: number; hours: number }) => {
+      setPlan(buildPlan(params, CATALOG));
+    },
+    [setPlan],
+  );
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, [setTheme]);
+
+  const toggleTrack = useCallback(
+    (id: string) => {
+      setTrack((prev) => {
+        if (prev[id]) {
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        }
+        return { ...prev, [id]: { id, status: 'planned', note: '', addedAt: new Date().toISOString() } };
+      });
+    },
+    [setTrack],
+  );
+
+  const setStatus = useCallback(
+    (id: string, status: TrackItem['status']) => {
+      setTrack((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], status } } : prev));
+    },
+    [setTrack],
+  );
+
+  const setNote = useCallback(
+    (id: string, note: string) => {
+      setTrack((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], note } } : prev));
+    },
+    [setTrack],
+  );
+
+  // В треке могли остаться id материалов, которых уже нет в базе: в шапке считаем только живые.
+  const trackCount = useMemo(
+    () => Object.keys(track).filter((id) => BY_ID.has(id)).length,
+    [track, catalogVersion],
+  );
+
+  return (
+    <>
+      <a className="skip-link" href="#content">
+        К содержимому
+      </a>
+      <Header page={page} theme={theme} trackCount={trackCount} onNavigate={goPage} onToggleTheme={toggleTheme} />
+      <main id="content">
+        {page === 'home' && (
+          <HomePage
+            onNavigate={navigate}
+            onOpenCatalog={openCatalog}
+            onOpenMaterial={openMaterial}
+            onToggleTrack={toggleTrack}
+            track={track}
+            ai={ai}
+            onSetAi={setAi}
+          />
+        )}
+        {page === 'catalog' && (
+          <CatalogPage
+            preset={preset}
+            track={track}
+            ai={ai}
+            onSetAi={setAi}
+            onOpenMaterial={openMaterial}
+            onToggleTrack={toggleTrack}
+            onNavigate={navigate}
+          />
+        )}
+        {page === 'track' && (
+          <TrackPage
+            track={track}
+            onOpenMaterial={openMaterial}
+            onToggleTrack={toggleTrack}
+            onSetStatus={setStatus}
+            onSetNote={setNote}
+            onNavigate={navigate}
+          />
+        )}
+        {page === 'plan' && <PlanPage plan={plan} onSetPlan={setPlan} ai={ai} onSetAi={setAi} onOpenCatalog={openCatalog} />}
+        {page === 'about' && <AboutPage />}
+      </main>
+      <Footer onNavigate={goPage} />
+      <Assistant
+        track={track}
+        hasPlan={Boolean(plan)}
+        onOpenMaterial={openMaterial}
+        onOpenCatalog={openCatalog}
+        onNavigate={navigate}
+        onBuildPlan={applyAssistantPlan}
+      />
+      {detail && (
+        <DetailPanel
+          material={detail}
+          trackItem={track[detail.id]}
+          onClose={() => setDetail(null)}
+          onToggleTrack={toggleTrack}
+          onSetStatus={setStatus}
+          onSetNote={setNote}
+        />
+      )}
+    </>
+  );
+}

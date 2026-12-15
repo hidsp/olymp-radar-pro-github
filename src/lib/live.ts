@@ -1,0 +1,186 @@
+import type { AccessId, FormatId, GradeId, LevelId, Material, SubjectId } from '../types';
+import { CATALOG, refreshDerived } from '../data/catalog';
+import { FORMATS, GRADES, LEVELS, SUBJECTS } from '../data/taxonomy';
+
+// Живая база: data/catalog-live.json обновляется скриптом scripts/refresh-catalog.mjs,
+// а сайт подмешивает новые записи к встроенному каталогу без пересборки кода.
+export const CATALOG_EVENT = 'catalog-updated';
+
+const LIVE_URL = `${import.meta.env.BASE_URL}data/catalog-live.json`;
+const CACHE_KEY = 'orp-live-catalog';
+const CACHE_TTL = 6 * 60 * 60 * 1000;
+const FETCH_BUDGET = 1500;
+const MAX_TEXT = 600;
+
+const SUBJECT_IDS = new Set<string>(SUBJECTS.map((s) => s.id));
+const FORMAT_IDS = new Set<string>(FORMATS.map((f) => f.id));
+const GRADE_IDS = new Set<string>(GRADES.map((g) => g.id));
+const LEVEL_IDS = new Set<string>(LEVELS.map((l) => l.id));
+const ACCESS_IDS = new Set<string>(['free', 'selective', 'mixed', 'paid']);
+
+type Dict = Record<string, unknown>;
+
+const isDict = (value: unknown): value is Dict => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const text = (value: unknown, max = MAX_TEXT): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+
+const safeUrl = (value: unknown): string | null => {
+  const raw = text(value, 800);
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
+const oneOf = <T extends string>(value: unknown, allowed: Set<string>): T | null =>
+  typeof value === 'string' && allowed.has(value) ? (value as T) : null;
+
+const listOf = <T extends string>(value: unknown, allowed: Set<string>, limit: number): T[] => {
+  if (!Array.isArray(value)) return [];
+  const out: T[] = [];
+  for (const entry of value) {
+    const id = oneOf<T>(entry, allowed);
+    if (id && !out.includes(id)) out.push(id);
+    if (out.length >= limit) break;
+  }
+  return out;
+};
+
+const parseOne = (raw: unknown): Material | null => {
+  if (!isDict(raw)) return null;
+  const id = text(raw.id, 80);
+  const title = text(raw.title, 160);
+  const subject = oneOf<SubjectId>(raw.subject, SUBJECT_IDS);
+  const url = safeUrl(raw.url);
+  const formats = listOf<FormatId>(raw.formats, FORMAT_IDS, 4);
+  const grades = listOf<GradeId>(raw.grades, GRADE_IDS, 8);
+  const level = oneOf<LevelId>(raw.level, LEVEL_IDS) ?? 'basic';
+  if (!id || !title || !subject || !url || formats.length === 0 || grades.length === 0) return null;
+
+  const material: Material = {
+    id,
+    title,
+    org: text(raw.org, 80) || 'Открытый источник',
+    subject,
+    formats,
+    grades,
+    level,
+    desc: text(raw.desc, 400) || title,
+    url,
+    tags: Array.isArray(raw.tags)
+      ? raw.tags.map((tag) => text(tag, 32)).filter(Boolean).slice(0, 6)
+      : [],
+    lang: raw.lang === 'en' ? 'en' : 'ru',
+    scope: raw.scope === 'world' ? 'world' : 'ru',
+    checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(text(raw.checkedAt, 10)) ? text(raw.checkedAt, 10) : new Date().toISOString().slice(0, 10),
+    access: oneOf<AccessId>(raw.access, ACCESS_IDS) ?? 'free',
+  };
+
+  const status = text(raw.status, 200);
+  if (status) material.status = status;
+  const rating = typeof raw.rating === 'number' && raw.rating > 0 && raw.rating <= 10 ? raw.rating : null;
+  if (rating) material.rating = rating;
+  if (raw.popular === true) material.popular = true;
+  if (raw.featured === true) material.featured = true;
+  return material;
+};
+
+export function parseItems(raw: unknown): Material[] {
+  if (!Array.isArray(raw)) return [];
+  const items: Material[] = [];
+  for (const entry of raw) {
+    const item = parseOne(entry);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
+export function mergeLive(items: Material[]): number {
+  if (items.length === 0) return 0;
+  const ids = new Set(CATALOG.map((m) => m.id));
+  const urls = new Set(CATALOG.map((m) => m.url));
+  const titles = new Set(CATALOG.map((m) => `${m.subject}|${m.title.toLowerCase().replace(/[^0-9a-zа-яё]+/g, ' ').trim()}`));
+  let added = 0;
+  for (const item of items) {
+    // Одна и та же олимпиада приходит с подпрофилями: сравниваем адрес и название,
+    // иначе «ВсОШ: Информатика» появляется четыре раза.
+    const titleKey = `${item.subject}|${item.title.toLowerCase().replace(/[^0-9a-zа-яё]+/g, ' ').trim()}`;
+    if (ids.has(item.id) || urls.has(item.url) || titles.has(titleKey)) continue;
+    ids.add(item.id);
+    urls.add(item.url);
+    titles.add(titleKey);
+    CATALOG.push(item);
+    added += 1;
+  }
+  if (added === 0) return 0;
+  refreshDerived();
+  try {
+    window.dispatchEvent(new CustomEvent(CATALOG_EVENT, { detail: { added } }));
+  } catch {
+    // Событие нужно только для перерисовки счётчиков: без него данные всё равно добавлены.
+  }
+  return added;
+}
+
+interface Cache {
+  savedAt: number;
+  items: Material[];
+}
+
+const readCache = (): Cache | null => {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isDict(parsed)) return null;
+    const items = parseItems(parsed.items);
+    if (items.length === 0) return null;
+    const savedAt = typeof parsed.savedAt === 'number' ? parsed.savedAt : 0;
+    return { savedAt, items };
+  } catch {
+    return null;
+  }
+};
+
+const writeCache = (items: Material[]): void => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items }));
+  } catch {
+    // Переполненное хранилище не должно ломать загрузку каталога.
+  }
+};
+
+const fetchLive = async (): Promise<Material[] | null> => {
+  if (typeof fetch !== 'function' || typeof AbortController !== 'function') return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_BUDGET);
+  try {
+    const response = await fetch(LIVE_URL, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    const items = parseItems(isDict(payload) ? payload.items : payload);
+    return items.length > 0 ? items : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export async function hydrateLiveCatalog(): Promise<number> {
+  const cached = readCache();
+  if (cached && Date.now() - cached.savedAt < CACHE_TTL) return mergeLive(cached.items);
+
+  const fresh = await fetchLive();
+  if (fresh) {
+    writeCache(fresh);
+    return mergeLive(fresh);
+  }
+  return cached ? mergeLive(cached.items) : 0;
+}

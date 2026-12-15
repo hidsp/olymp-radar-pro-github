@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Знак приложения: три растущих столбика и искра — «растёшь к финалу». -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M30,78 L30,64"
+        android:strokeColor="#6D89FF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,78 L54,52"
+        android:strokeColor="#6D89FF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M78,78 L78,40"
+        android:strokeColor="#6D89FF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M78,14 L81.4,21.6 L89,25 L81.4,28.4 L78,36 L74.6,28.4 L67,25 L74.6,21.6 Z"
+        android:fillColor="#F2B44C" />
+</vector>

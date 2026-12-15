@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OlympRadar</string>
+    <color name="night">#0B1120</color>
+    <color name="cyan">#6D89FF</color>
+    <color name="icon_bg">#141C2E</color>
+</resources>

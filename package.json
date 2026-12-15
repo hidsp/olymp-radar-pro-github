@@ -1,0 +1,40 @@
+{
+  "name": "olymp-radar-pro",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Олимпиадный навигатор: каталог проверенных материалов, план подготовки и личный трек",
+  "homepage": "https://olymp-radar-pro.surge.sh",
+  "license": "MIT",
+  "keywords": [
+    "олимпиады",
+    "образование",
+    "каталог",
+    "react",
+    "vite",
+    "typescript"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 3000",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc -b",
+    "validate": "node validate-urls.mjs",
+    "stats": "node stats.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/golos-text": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "fuse.js": "^7.5.0",
+    "lucide-react": "^1.82.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
