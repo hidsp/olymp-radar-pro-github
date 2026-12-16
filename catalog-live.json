@@ -1,7 +1,7 @@
 {
- "updatedAt": "2026-12-16T06:04:19.646Z",
+ "updatedAt": "2026-12-16T06:28:48.454Z",
  "checkedAt": "2026-12-16",
- "total": 18,
+ "total": 22,
  "items": [
   {
    "id": "live-vososh-engl",
@@ -524,6 +524,526 @@
    "scope": "ru",
    "checkedAt": "2026-12-16",
    "access": "free"
+  },
+  {
+   "id": "mit-18-06",
+   "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/video_galleries/video-lectures/",
+   "title": "MIT · Линейная алгебра",
+   "subject": "math",
+   "org": "MIT OpenCourseWare",
+   "formats": [
+    "courses"
+   ],
+   "grades": [
+    "10",
+    "11",
+    "open"
+   ],
+   "level": "advanced",
+   "lang": "en",
+   "scope": "world",
+   "access": "free",
+   "desc": "Линейная алгебра · 35 видео на английском. Оглавление и исходные материалы на сайте MIT.",
+   "tags": [
+    "MIT",
+    "видеолекции",
+    "Линейная алгебра"
+   ],
+   "checkedAt": "2026-12-16",
+   "clips": [
+    {
+     "video": "J7DzL2_Na80",
+     "label": "Lecture 1: The geometry of linear equations"
+    },
+    {
+     "video": "QVKj3LADCnA",
+     "label": "Lecture 2: Elimination with matrices"
+    },
+    {
+     "video": "FX4C-JpTFgY",
+     "label": "Lecture 3: Multiplication and inverse matrices"
+    },
+    {
+     "video": "MsIvs_6vC38",
+     "label": "Lecture 4: Factorization into A = LU"
+    },
+    {
+     "video": "JibVXBElKL0",
+     "label": "Lecture 5: Transposes, permutations, spaces R^n"
+    },
+    {
+     "video": "8o5Cmfpeo6g",
+     "label": "Lecture 6: Column space and nullspace"
+    },
+    {
+     "video": "VqP2tREMvt0",
+     "label": "Lecture 7: Solving Ax = 0: pivot variables, special solutions"
+    },
+    {
+     "video": "9Q1q7s1jTzU",
+     "label": "Lecture 8: Solving Ax = b: row reduced form R"
+    },
+    {
+     "video": "yjBerM5jWsc",
+     "label": "Lecture 9: Independence, basis, and dimension"
+    },
+    {
+     "video": "nHlE7EgJFds",
+     "label": "Lecture 10: The four fundamental subspaces"
+    },
+    {
+     "video": "2IdtqGM6KWU",
+     "label": "Lecture 11: Matrix spaces; rank 1; small world graphs"
+    },
+    {
+     "video": "6-wh6yvk6uc",
+     "label": "Lecture 12: Graphs, networks, incidence matrices"
+    },
+    {
+     "video": "l88D4r74gtM",
+     "label": "Lecture 13: Quiz 1 review"
+    },
+    {
+     "video": "YzZUIYRCE38",
+     "label": "Lecture 14: Orthogonal vectors and subspaces"
+    },
+    {
+     "video": "Y_Ac6KiQ1t0",
+     "label": "Lecture 15: Projections onto subspaces"
+    },
+    {
+     "video": "osh80YCg_GM",
+     "label": "Lecture 16: Projection matrices and least squares"
+    },
+    {
+     "video": "0MtwqhIwdrI",
+     "label": "Lecture 17: Orthogonal matrices and Gram-Schmidt"
+    },
+    {
+     "video": "srxexLishgY",
+     "label": "Lecture 18: Properties of determinants"
+    },
+    {
+     "video": "23LLB9mNJvc",
+     "label": "Lecture 19: Determinant formulas and cofactors"
+    },
+    {
+     "video": "QNpj-gOXW9M",
+     "label": "Lecture 20: Cramer's rule, inverse matrix, and volume"
+    },
+    {
+     "video": "cdZnhQjJu4I",
+     "label": "Lecture 21: Eigenvalues and eigenvectors"
+    },
+    {
+     "video": "13r9QY6cmjc",
+     "label": "Lecture 22: Diagonalization and powers of A"
+    },
+    {
+     "video": "IZqwi0wJovM",
+     "label": "Lecture 23: Differential equations and exp(At)"
+    },
+    {
+     "video": "lGGDIGizcQ0",
+     "label": "Lecture 24: Markov matrices; fourier series"
+    },
+    {
+     "video": "QuZL5IKpO_U",
+     "label": "Lecture 24b: Quiz 2 review"
+    },
+    {
+     "video": "UCc9q_cAhho",
+     "label": "Lecture 25: Symmetric matrices and positive definiteness"
+    },
+    {
+     "video": "M0Sa8fLOajA",
+     "label": "Lecture 26: Complex matrices; fast fourier transform"
+    },
+    {
+     "video": "vF7eyJ2g3kU",
+     "label": "Lecture 27: Positive definite matrices and minima"
+    },
+    {
+     "video": "TSdXJw83kyA",
+     "label": "Lecture 28: Similar matrices and Jordan form"
+    },
+    {
+     "video": "TX_vooSnhm8",
+     "label": "Lecture 29: Singular value decomposition"
+    },
+    {
+     "video": "Ts3o2I8_Mxc",
+     "label": "Lecture 30: Linear transformations and their matrices"
+    },
+    {
+     "video": "0h43aV4aH7I",
+     "label": "Lecture 31: Change of basis; image compression"
+    },
+    {
+     "video": "HgC1l_6ySkc",
+     "label": "Lecture 32: Quiz 3 review"
+    },
+    {
+     "video": "Go2aLo7ZOlU",
+     "label": "Lecture 33: Left and right inverses; pseudoinverse"
+    },
+    {
+     "video": "RWvi4Vx4CDc",
+     "label": "Lecture 34: Final course review"
+    }
+   ],
+   "license": "MIT OCW · CC BY-NC-SA 4.0, кроме отдельно указанных материалов. Видео по условиям YouTube."
+  },
+  {
+   "id": "mit-18-650",
+   "url": "https://ocw.mit.edu/courses/18-650-statistics-for-applications-fall-2016/video_galleries/lecture-videos/",
+   "title": "MIT · Прикладная статистика",
+   "subject": "math",
+   "org": "MIT OpenCourseWare",
+   "formats": [
+    "courses"
+   ],
+   "grades": [
+    "10",
+    "11",
+    "open"
+   ],
+   "level": "advanced",
+   "lang": "en",
+   "scope": "world",
+   "access": "free",
+   "desc": "Прикладная статистика · 22 видео на английском. Оглавление и исходные материалы на сайте MIT.",
+   "tags": [
+    "MIT",
+    "видеолекции",
+    "Прикладная статистика"
+   ],
+   "checkedAt": "2026-12-16",
+   "clips": [
+    {
+     "video": "VPZD_aij8H0",
+     "label": "Lecture 1: Introduction to Statistics"
+    },
+    {
+     "video": "C_W1adH-NVE",
+     "label": "Lecture 2: Introduction to Statistics (cont.)"
+    },
+    {
+     "video": "TSkDZbGS94k",
+     "label": "Lecture 3: Parametric Inference"
+    },
+    {
+     "video": "rLlZpnT02ZU",
+     "label": "Lecture 4: Parametric Inference (cont.) and Maximum Likelihood Estimation"
+    },
+    {
+     "video": "0Va2dOLqUfM",
+     "label": "Lecture 5: Maximum Likelihood Estimation (cont.)"
+    },
+    {
+     "video": "JTbZP0yt9qc",
+     "label": "Lecture 6: Maximum Likelihood Estimation (cont.) and the Method of Moments"
+    },
+    {
+     "video": "phbw9r1iUDI",
+     "label": "Lecture 7: Parametric Hypothesis Testing"
+    },
+    {
+     "video": "4HRhg4eUiMo",
+     "label": "Lecture 8: Parametric Hypothesis Testing (cont.)"
+    },
+    {
+     "video": "QXkOaifVfW4",
+     "label": "Lecture 9: Parametric Hypothesis Testing (cont.)"
+    },
+    {
+     "video": "a66tfLdr6oY",
+     "label": "Lecture 11: Parametric Hypothesis Testing (cont.) and Testing Goodness of Fit"
+    },
+    {
+     "video": "vMaKx9fmJHE",
+     "label": "Lecture 12: Testing Goodness of Fit (cont.)"
+    },
+    {
+     "video": "yP1S37BiEsQ",
+     "label": "Lecture 13: Regression"
+    },
+    {
+     "video": "JBIz7UadY5M",
+     "label": "Lecture 14: Regression (cont.)"
+    },
+    {
+     "video": "V4xOdtqic3o",
+     "label": "Lecture 15: Regression (cont.)"
+    },
+    {
+     "video": "bFZ-0FH5hfs",
+     "label": "Lecture 17: Bayesian Statistics"
+    },
+    {
+     "video": "k2inA31Gups",
+     "label": "Lecture 18: Bayesian Statistics (cont.)"
+    },
+    {
+     "video": "WW3ZJHPwvyg",
+     "label": "Lecture 19: Principal Component Analysis"
+    },
+    {
+     "video": "a1ZCeFpeW0o",
+     "label": "Lecture 20: Principal Component Analysis (cont.)"
+    },
+    {
+     "video": "X-ix97pw0xY",
+     "label": "Lecture 21: Generalized Linear Models"
+    },
+    {
+     "video": "mc1y8m9-hOM",
+     "label": "Lecture 22: Generalized Linear Models (cont.)"
+    },
+    {
+     "video": "OYcdw5vOgIc",
+     "label": "Lecture 23: Generalized Linear Models (cont.)"
+    },
+    {
+     "video": "lWW54ts9Ubo",
+     "label": "Lecture 24: Generalized Linear Models (cont.)"
+    }
+   ],
+   "license": "MIT OCW · CC BY-NC-SA 4.0, кроме отдельно указанных материалов. Видео по условиям YouTube."
+  },
+  {
+   "id": "mit-6-0001",
+   "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/video_galleries/lecture-videos/",
+   "title": "MIT · Основы программирования на Python",
+   "subject": "informatics",
+   "org": "MIT OpenCourseWare",
+   "formats": [
+    "courses"
+   ],
+   "grades": [
+    "10",
+    "11",
+    "open"
+   ],
+   "level": "advanced",
+   "lang": "en",
+   "scope": "world",
+   "access": "free",
+   "desc": "Основы программирования на Python · 12 видео на английском. Оглавление и исходные материалы на сайте MIT.",
+   "tags": [
+    "MIT",
+    "видеолекции",
+    "Основы программирования на Python"
+   ],
+   "checkedAt": "2026-12-16",
+   "clips": [
+    {
+     "video": "nykOeWgQcHM",
+     "label": "Lecture 1: What is Computation?"
+    },
+    {
+     "video": "0jljZRnHwOI",
+     "label": "Lecture 2: Branching and Iteration"
+    },
+    {
+     "video": "SE4P7IVCunE",
+     "label": "Lecture 3: String Manipulation, Guess and Check, Approximations, Bisection"
+    },
+    {
+     "video": "MjbuarJ7SE0",
+     "label": "Lecture 4: Decomposition, Abstraction, and Functions"
+    },
+    {
+     "video": "RvRKT-jXvko",
+     "label": "Lecture 5: Tuples, Lists, Aliasing, Mutability, and Cloning"
+    },
+    {
+     "video": "WPSeyjX1-4s",
+     "label": "Lecture 6: Recursion and Dictionaries"
+    },
+    {
+     "video": "9H6muyZjms0",
+     "label": "Lecture 7: Testing, Debugging, Exceptions, and Assertions"
+    },
+    {
+     "video": "-DP1i2ZU9gk",
+     "label": "Lecture 8: Object Oriented Programming"
+    },
+    {
+     "video": "FlGjISF3l78",
+     "label": "Lecture 9: Python Classes and Inheritance"
+    },
+    {
+     "video": "o9nW0uBqvEo",
+     "label": "Lecture 10: Understanding Program Efficiency, Part 1"
+    },
+    {
+     "video": "7lQXYl_L28w",
+     "label": "Lecture 11: Understanding Program Efficiency, Part 2"
+    },
+    {
+     "video": "6LOwPhPDwVc",
+     "label": "Lecture 12: Searching and Sorting"
+    }
+   ],
+   "license": "MIT OCW · CC BY-NC-SA 4.0, кроме отдельно указанных материалов. Видео по условиям YouTube."
+  },
+  {
+   "id": "mit-6-006",
+   "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/video_galleries/lecture-videos/",
+   "title": "MIT · Введение в алгоритмы",
+   "subject": "informatics",
+   "org": "MIT OpenCourseWare",
+   "formats": [
+    "courses"
+   ],
+   "grades": [
+    "10",
+    "11",
+    "open"
+   ],
+   "level": "advanced",
+   "lang": "en",
+   "scope": "world",
+   "access": "free",
+   "desc": "Введение в алгоритмы · 32 видео на английском. Оглавление и исходные материалы на сайте MIT.",
+   "tags": [
+    "MIT",
+    "видеолекции",
+    "Введение в алгоритмы"
+   ],
+   "checkedAt": "2026-12-16",
+   "clips": [
+    {
+     "video": "ZA-tUyM_y7s",
+     "label": "Lecture 1: Algorithms and Computation"
+    },
+    {
+     "video": "CHhwJjR0mZA",
+     "label": "Lecture 2: Data Structures and Dynamic Arrays"
+    },
+    {
+     "video": "IPSaG9RRc-k",
+     "label": "Problem Session 1"
+    },
+    {
+     "video": "oS9aPzUNG-s",
+     "label": "Lecture 3: Sets and Sorting"
+    },
+    {
+     "video": "Nu8YGneFCWE",
+     "label": "Lecture 4: Hashing"
+    },
+    {
+     "video": "KlQiwkhLBg0",
+     "label": "Problem Session 2"
+    },
+    {
+     "video": "yndgIDO0zQQ",
+     "label": "Lecture 5: Linear Sorting"
+    },
+    {
+     "video": "g0bXSXuLVb0",
+     "label": "Problem Session 3"
+    },
+    {
+     "video": "76dhtgZt38A",
+     "label": "Lecture 6: Binary Trees, Part 1"
+    },
+    {
+     "video": "U1JYwHcFfso",
+     "label": "Lecture 7: Binary Trees, Part 2: AVL"
+    },
+    {
+     "video": "MAyraVVYB64",
+     "label": "Problem Session 4"
+    },
+    {
+     "video": "Xnpo1atN-Iw",
+     "label": "Lecture 8: Binary Heaps"
+    },
+    {
+     "video": "oFVYVzlvk9c",
+     "label": "Lecture 9: Breadth-First Search"
+    },
+    {
+     "video": "e98MPnMHLxE",
+     "label": "Quiz 1 Review"
+    },
+    {
+     "video": "IBfWDYSffUU",
+     "label": "Lecture 10: Depth-First Search"
+    },
+    {
+     "video": "5cF5Bgv59Sc",
+     "label": "Lecture 11: Weighted Shortest Paths"
+    },
+    {
+     "video": "ZLdooNwP7Pw",
+     "label": "Problem Session 5"
+    },
+    {
+     "video": "f9cVS_URPc0",
+     "label": "Lecture 12: Bellman-Ford"
+    },
+    {
+     "video": "NSHizBK9JD8",
+     "label": "Lecture 13: Dijkstra"
+    },
+    {
+     "video": "Md9QOXomxFs",
+     "label": "Problem Session 7"
+    },
+    {
+     "video": "EmSmaW-ud6A",
+     "label": "Lecture 14: APSP and Johnson"
+    },
+    {
+     "video": "vCIa2h1C9UQ",
+     "label": "Quiz 2 Review"
+    },
+    {
+     "video": "r4-cftqTcdI",
+     "label": "Lecture 15: Dynamic Programming, Part 1: SRTBOT, Fib, DAGs, Bowling"
+    },
+    {
+     "video": "KLBCUx1is2c",
+     "label": "Lecture 16: Dynamic Programming, Part 2: LCS, LIS, Coins"
+    },
+    {
+     "video": "UuxR0NCkg0k",
+     "label": "Problem Session 8"
+    },
+    {
+     "video": "TDo3r5M1LNo",
+     "label": "Lecture 17: Dynamic Programming, Part 3: APSP, Parens, Piano"
+    },
+    {
+     "video": "i9OAOk0CUQE",
+     "label": "Lecture 18: Dynamic Programming, Part 4: Rods, Subset Sum, Pseudopolynomial"
+    },
+    {
+     "video": "JbafQJx1CIA",
+     "label": "Lecture 19: Complexity"
+    },
+    {
+     "video": "KPkOkiwAlbY",
+     "label": "Problem Session 9"
+    },
+    {
+     "video": "wEKFGdo4Sck",
+     "label": "Quiz 3 Review"
+    },
+    {
+     "video": "2NMtS1ecb3o",
+     "label": "Lecture 20: Course Review"
+    },
+    {
+     "video": "4nXw-f6NJ9s",
+     "label": "Lecture 21: Algorithms—Next Steps"
+    }
+   ],
+   "license": "MIT OCW · CC BY-NC-SA 4.0, кроме отдельно указанных материалов. Видео по условиям YouTube."
   }
  ]
 }
