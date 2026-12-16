@@ -626,7 +626,7 @@ code {
 
 .base-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   border-top: 1px solid var(--line);
 }
@@ -640,7 +640,7 @@ code {
   border-left: 1px solid var(--line);
 }
 
-.base-stats > div:first-child {
+.base-stats > div:nth-child(3n+1) {
   border-left: 0;
   padding-left: 16px;
 }
@@ -2056,7 +2056,7 @@ code {
     padding: 10px 8px 12px;
   }
 
-  .base-stats > div:first-child {
+  .base-stats > div:nth-child(3n+1) {
     padding-left: 12px;
   }
 
@@ -2656,4 +2656,17 @@ main > section.section,.card-grid .material-card {content-visibility:auto;contai
  .drawer:has(.lesson-split) {width:min(1440px,100vw)}
  .lesson-split {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
  .lesson-split>section {max-height:72dvh;overflow:auto;min-width:0;padding:6px}
+}
+
+.base-stats > div:nth-child(n+4) {border-top:1px solid var(--line)}
+.base-stats dt,.assistant-msg {overflow-wrap:anywhere}
+@media (max-width:380px) {
+  .base-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .base-stats > div:nth-child(n+3) {border-top:1px solid var(--line)}
+  .base-stats > div:nth-child(odd) {padding-left:12px;border-left:0}
+  .base-stats > div:nth-child(even) {padding-left:8px;border-left:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .assistant-msg {animation:reply-in .2s ease-out both}
+  @keyframes reply-in {from {opacity:0;transform:translateY(6px)}}
 }

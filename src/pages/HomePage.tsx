@@ -160,7 +160,7 @@ export function HomePage({
               </div>
             </dl>
             <p className="base-foot">
-              Живые записи добавляются скриптом, остальные проверены вручную ·{' '}
+              Последняя проверка отдельных записей ·{' '}
               {META.checkedAt.split('-').reverse().join('.')}
             </p>
           </aside>
