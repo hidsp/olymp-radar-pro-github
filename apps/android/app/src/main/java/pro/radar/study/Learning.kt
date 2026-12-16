@@ -3,6 +3,7 @@ package pro.radar.study
 import android.graphics.Bitmap
 import android.content.Intent
 import androidx.compose.runtime.*
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -172,21 +173,29 @@ import com.google.zxing.qrcode.QRCodeWriter
     var answer by remember{mutableStateOf("")}
     var hits by remember{mutableStateOf(listOf<Obj>())}
     var context by remember{mutableStateOf(false)}
-    Text("Поиск работает на устройстве. С ключом запрос и заголовки с описаниями отправляются в OpenAI.")
+    var engine by remember{mutableStateOf("Поиск")}
+    var busy by remember{mutableStateOf(false)}
+    Strip{listOf("Поиск","Ollama","OpenAI").forEach{mode->FilterChip(engine==mode,{engine=mode;answer=""},{Text(mode)})}}
+    if(engine=="Ollama")Text("Модель на этом устройстве · 127.0.0.1:11434")
+    if(engine=="OpenAI")Text("Запрос и заголовки с описаниями отправляются в OpenAI.")
     Field(query,"Разобрать тему"){query=it.take(3000)}
     if(last!=null)FilterChip(context,{context=!context},{Text("Учесть урок · "+last.title)})
-    Secret(token,"API-ключ на этот сеанс"){token=it.trim()}
-    Option("Разобрать"){
+    if(engine=="OpenAI")Secret(token,"API-ключ на этот сеанс"){token=it.trim()}
+    Option(if(busy)"Думаю…" else "Разобрать"){
+        if(busy)return@Option
         val terms=query.lowercase().split(Regex("[^а-яёa-z0-9]+")).filter{it.length>2}.map{it.take(5)}
         hits=(listOfNotNull(last?.takeIf{context})+s.items.map{m->m to terms.count{s.index[m.id]!!.contains(it)}}
             .filter{it.second>0}.sortedByDescending{it.second}.map{it.first}).distinctBy{it.id}.take(5)
         val local=if(hits.isEmpty())"Попробуй указать тему точнее" else "В каталоге · "+hits.first().optString("desc")
         answer=local
-        if(token!="")scope.launch{
+        if(engine=="Ollama" || (engine=="OpenAI" && token!=""))scope.launch{
+            busy=true;val useLocal=engine=="Ollama"
             val q=query;val rows=hits;val secret=token
-            answer=runCatching{withContext(Dispatchers.IO){ask(q,rows,secret)}}.getOrDefault(local)
+            answer=runCatching{withContext(Dispatchers.IO){if(useLocal)ollama(q,rows) else ask(q,rows,secret)}}.getOrDefault("Модель недоступна. "+local)
+            busy=false
         }
     }
-    Text(answer)
+    if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+    Text(answer,Modifier.animateContentSize())
     hits.forEach{Tile(s,it)}
 }

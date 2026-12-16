@@ -20,17 +20,20 @@ fun safe(url:String)=runCatching {
     val u=URI(url)
     u.scheme=="https" && !u.host.isNullOrBlank() && u.userInfo==null && u.port==-1
 }.getOrDefault(false)
-fun Context.catalog()=Obj(assets.open("learning.json").bufferedReader().use{it.readText()})
+
 fun Context.saved(row:Obj):File {
     require(validId(row.id))
     return File(filesDir,row.id+"."+if(row.getString("url").substringBefore('?').substringBefore('#').endsWith(".mp4",true))"mp4" else "pdf")
 }
-class Study(val app:Context,val db:Obj,initial:Obj,scope:CoroutineScope){
-    val items=db.rows("items")
-    val byId=items.associateBy{it.id}
+class Study(val app:Context,base:Obj,initial:Obj,scope:CoroutineScope){
+    var db by mutableStateOf(base)
+    var items by mutableStateOf(base.rows("items"))
+    var byIdMap=items.associateBy{it.id}
+    val byId get()=byIdMap
     val subjects=db.rows("subjects")
     val labels=subjects.associate{it.id to it.getString("label")}
-    val index=items.associate { it.id to (it.title+" "+it.optString("desc")+" "+it.optString("tags")+" "+labels[it.optString("subject")]).lowercase() }
+    fun indexRows()=items.associate { it.id to (it.title+" "+it.optString("desc")+" "+it.optString("tags")+" "+labels[it.optString("subject")]).lowercase() }
+    var index=indexRows()
     var data by mutableStateOf(initial,neverEqualPolicy())
     var current by mutableStateOf<Obj?>(null)
     var page by mutableIntStateOf(0)
@@ -43,6 +46,18 @@ class Study(val app:Context,val db:Obj,initial:Obj,scope:CoroutineScope){
     var showQR by mutableStateOf("")
     val disk=MutableStateFlow(initial.toString())
     init {
+        updateCatalog(app,false)
+        updateCatalog(app,true)
+        scope.launch{
+            WorkManager.getInstance(app).getWorkInfosByTagFlow("catalog").collect{states->
+                if(states.any{it.state==WorkInfo.State.SUCCEEDED || it.state==WorkInfo.State.ENQUEUED}){
+                    val candidate=withContext(Dispatchers.IO){app.catalog()}
+                    if(candidate.toString()!=db.toString()){
+                        db=candidate;items=db.rows("items");byIdMap=items.associateBy{it.id};index=indexRows();revision++
+                    }
+                }
+            }
+        }
         scope.launch {
             disk.collect { raw ->
                 try { app.disk.edit{it[key]=raw} } catch(e:java.io.IOException){ notice="Память заполнена. Экспортируй профиль." }

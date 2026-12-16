@@ -9,6 +9,12 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.runtime.*
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -41,9 +47,8 @@ class MainActivity:FragmentActivity(){
                 runCatching{load(applicationContext,scope)}.onSuccess{study->state=study;intent.getStringExtra("reminder")?.let{study.byId[it]}?.let{study.open(it)}}.onFailure{fail=true}
             }
             val dark=state?.data?.optString("theme")=="dark"
-            val scheme=if(android.os.Build.VERSION.SDK_INT>=31){
-                if(dark)dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-            }else if(dark)darkColorScheme() else lightColorScheme(primary=Color(0xff3f46a6),secondaryContainer=Color(0xffb4f1d9))
+            val scheme=if(dark)darkColorScheme(background=Color(0xff171816),surface=Color(0xff171816),primary=Color(0xffffa37b),onPrimary=Color(0xff231b16),secondaryContainer=Color(0xff383934),onSecondaryContainer=Color.White,surfaceVariant=Color(0xff292a27))
+            else lightColorScheme(background=Color(0xfffaf9f5),surface=Color(0xfffaf9f5),primary=Color(0xffac4526),onPrimary=Color.White,secondaryContainer=Color(0xffebe9e2),onSecondaryContainer=Color(0xff22231f),surfaceVariant=Color(0xffeeece6),onSurface=Color(0xff20201e),onSurfaceVariant=Color(0xff595851))
             MaterialTheme(colorScheme=scheme){
                 Surface(Modifier.fillMaxSize()){
                     Box(Modifier.safeDrawingPadding().imePadding(),contentAlignment=Alignment.Center){
@@ -91,18 +96,30 @@ fun openUrl(s:Study,url:String){
 @Composable fun Strip(body:@Composable RowScope.()->Unit){
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically,content=body)
 }
-@Composable fun Option(label:String,action:()->Unit){FilledTonalButton(onClick=action){Text(label)}}
-@Composable fun Tile(s:Study,m:Obj){
-    val done=s.data.section("lessons").optJSONObject(m.id)?.optBoolean("done")==true
-    val offline=s.available(m)||m.optString("url").startsWith("/lessons/")
-    Card(onClick={s.open(m)},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp)){
-        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-            Text((s.labels[m.optString("subject")]?:"")+"   ·   "+(if(offline)"Офлайн" else "В сети")+(if(done)"    ✓" else ""),
-                style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
-            Text(m.title,style=MaterialTheme.typography.titleLarge)
-            Text(m.optString("org"),style=MaterialTheme.typography.bodyMedium)
-        }
+@Composable fun Option(label:String,action:()->Unit){
+    Surface(onClick=action,shape=RoundedCornerShape(13.dp),color=MaterialTheme.colorScheme.secondaryContainer){
+        Text(label,Modifier.padding(horizontal=15.dp,vertical=12.dp),fontSize=14.sp,fontWeight=FontWeight.Medium)
     }
+}
+@Composable fun Heading(text:String){
+    Text(text,fontFamily=FontFamily.Serif,fontSize=35.sp,lineHeight=41.sp,letterSpacing=(-1).sp,modifier=Modifier.padding(vertical=6.dp))
+}
+@Composable fun Tile(s:Study,m:Obj){
+    val lesson=s.data.section("lessons").optJSONObject(m.id)
+    val offline=s.available(m)||m.optString("url").startsWith("/lessons/")
+    val type=when{m.optString("url").endsWith(".pdf")->"PDF";m.optString("url").endsWith(".mp4")->"▶";m.optString("formats").contains("olympiads")->"◎";else->"↗"}
+    val accent=if(offline)Color(0xffb55936) else Color(0xff57756b)
+    Row(Modifier.fillMaxWidth().clickable{s.open(m)}.padding(vertical=15.dp),verticalAlignment=Alignment.CenterVertically){
+        Box(Modifier.size(46.dp,54.dp).background(accent.copy(alpha=.14f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){
+            Text(type,color=accent,fontSize=if(type=="PDF")13.sp else 22.sp,fontWeight=FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f).padding(horizontal=13.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text(m.title,fontSize=17.sp,lineHeight=21.sp,fontWeight=FontWeight.Medium,maxLines=3,overflow=TextOverflow.Ellipsis)
+            Text((s.labels[m.optString("subject")]?:"")+"  ·  "+(if(offline)"Офлайн" else m.optString("org")),fontSize=12.sp,lineHeight=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(if(lesson?.optBoolean("done")==true)"✓" else "›",fontSize=21.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    HorizontalDivider(color=MaterialTheme.colorScheme.onSurface.copy(alpha=.09f))
 }
 @Composable fun Home(s:Study,gate:Gate){
     val sections=listOf("Обзор","Задачи","План","Тьютор","Профиль")
@@ -119,9 +136,28 @@ fun openUrl(s:Study,url:String){
             }}
         }
     }
+    val drawer=rememberDrawerState(DrawerValue.Closed)
+    val scope=rememberCoroutineScope()
+    ModalNavigationDrawer(drawerState=drawer,drawerContent={
+        ModalDrawerSheet(drawerContainerColor=MaterialTheme.colorScheme.surface,modifier=Modifier.width(302.dp)){
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp)){
+                Heading("OlympRadar")
+                sections.forEachIndexed{i,t->
+                    NavigationDrawerItem(label={Text(t)},selected=s.page==i,icon={Icon(icons[i],null)},onClick={
+                        s.current=null;s.page=i;scope.launch{drawer.close()}
+                    })
+                }
+                Text("НЕДАВНИЕ",Modifier.padding(vertical=20.dp),fontSize=11.sp,letterSpacing=2.sp)
+                val v=s.data.section("visits")
+                v.keysList().sortedByDescending{v.optString(it)}.mapNotNull{s.byId[it]}.take(8).forEach{row->
+                    Text(row.title,Modifier.fillMaxWidth().clickable{s.open(row);scope.launch{drawer.close()}}.padding(vertical=12.dp),maxLines=2)
+                }
+            }
+        }
+    }){
     Column(Modifier.fillMaxSize()){
         Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){
-            Button(onClick={
+            Button(colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.onSurface,contentColor=MaterialTheme.colorScheme.surface),onClick={
                 when{
                     s.download!=""->{s.current=null;s.page=4}
                     last!=null && m==null->s.open(last)
@@ -133,16 +169,23 @@ fun openUrl(s:Study,url:String){
             }
             Spacer(Modifier.weight(1f))
             if(m!=null)TextButton(onClick={s.current=null}){Text("Закрыть")}
-            else Text("OlympRadar",style=MaterialTheme.typography.titleMedium)
+            else {
+                IconButton(onClick={s.page=4}){Icon(Icons.Default.Person,"Профиль")}
+                IconButton(onClick={scope.launch{drawer.open()}}){Icon(Icons.Default.Menu,"Меню")}
+            }
         }
         if(s.notice.isNotEmpty())TextButton(onClick={s.notice=""}){Text(s.notice+"  ×")}
         Box(Modifier.weight(1f).fillMaxWidth()){
-            if(m==null && s.page==0)Catalog(s)
-            else key(m?.id,s.page){
+            AnimatedContent(targetState=s.page to m?.id,transitionSpec={
+                (fadeIn(tween(190))+slideInVertically(tween(230)){it/28}) togetherWith fadeOut(tween(100))
+            },label="lesson"){state->
+            val row=state.second?.let{s.byId[it]?:m}
+            if(row==null && state.first==0)Catalog(s)
+            else key(state){
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                    if(m!=null)Reader(s,m) else{
-                        Text(sections[s.page],style=MaterialTheme.typography.displaySmall)
-                        when(s.page){
+                    if(row!=null)Reader(s,row) else{
+                        Heading(sections[state.first])
+                        when(state.first){
                             1->Practice(s)
                             2->Planner(s)
                             3->Tutor(s,last)
@@ -152,16 +195,26 @@ fun openUrl(s:Study,url:String){
                 }
             }
         }
-        if(m==null)NavigationBar(windowInsets=WindowInsets(0,0,0,0)){
-            sections.forEachIndexed{i,t->NavigationBarItem(s.page==i,{s.page=i},
-                icon={Icon(icons[i],t)},label={Text(t,maxLines=1,fontSize=10.sp)})}
         }
+        if(m==null)Surface(Modifier.fillMaxWidth().padding(12.dp,7.dp),color=MaterialTheme.colorScheme.onSurface,shape=RoundedCornerShape(31.dp),shadowElevation=6.dp){
+            Row(Modifier.padding(6.dp),verticalAlignment=Alignment.CenterVertically){
+                sections.take(4).forEachIndexed{i,t->
+                    val chosen=s.page==i
+                    val bg by animateColorAsState(if(chosen)MaterialTheme.colorScheme.surface else Color.Transparent,label="tab")
+                    Box(Modifier.weight(1f).height(44.dp).background(bg,CircleShape).clickable{s.page=i},contentAlignment=Alignment.Center){
+                        Text(t,color=if(chosen)MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface,fontSize=13.sp,maxLines=1)
+                    }
+                }
+            }
+        }
+    }
     }
     if(s.showQR!="")Qr(s)
 }
 @Composable fun Catalog(s:Study){
     var filter by remember{mutableStateOf("Все")}
     var grade by remember{mutableStateOf("")}
+    var expanded by remember{mutableStateOf(false)}
     val track=s.data.section("track")
     val snapshot by s.disk.collectAsState()
     val found=remember(s.query,s.sub,grade,filter,snapshot,s.revision){
@@ -182,17 +235,36 @@ fun openUrl(s:Study,url:String){
     }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
-            Text("Библиотека",style=MaterialTheme.typography.displaySmall)
-            Text("${found.size} из ${s.items.size} материалов",style=MaterialTheme.typography.bodyMedium)
-            Field(s.query,"Тема или название"){s.query=it}
+            Heading("Библиотека")
+            val totals=remember(s.items){s.items.flatMap{r->r.getJSONArray("formats").let{a->List(a.length()){a.getString(it)}}}.groupingBy{it}.eachCount()}
+            Text("${s.items.size} материалов  ·  ${totals["courses"]?:0} курсов  ·  ${totals["olympiads"]?:0} олимпиад",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(20.dp))
+            Surface(color=MaterialTheme.colorScheme.surfaceVariant,shape=RoundedCornerShape(24.dp)){
+                Row(Modifier.fillMaxWidth().padding(start=15.dp),verticalAlignment=Alignment.CenterVertically){
+                    Icon(Icons.Default.Search,null)
+                    Box(Modifier.weight(1f).padding(10.dp)){
+                        if(s.query=="")Text("Тема или ссылка",color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        androidx.compose.foundation.text.BasicTextField(s.query,{s.query=it},Modifier.fillMaxWidth(),singleLine=true,textStyle=LocalTextStyle.current.copy(color=MaterialTheme.colorScheme.onSurface))
+                    }
+                    if(s.query!="")IconButton(onClick={s.query=""}){Icon(Icons.Default.Close,"Очистить")}
+                    TextButton(onClick={expanded=!expanded}){Text(if(expanded)"Готово" else "Фильтры")}
+                }
+            }
             if(s.query.startsWith("https://"))Option("Открыть в читалке или плеере"){
                 personal(s.query.trim())?.let{s.open(it)}?:run{s.notice="Нужна ссылка на видео или PDF"}
             }
+            androidx.compose.animation.AnimatedVisibility(visible=expanded){Column{
             Strip { listOf("Все","Трек","Офлайн","Олимпиады","Сезон","Мой сезон","Без VPN").forEach{v->FilterChip(filter==v,{filter=v},{Text(v)})} }
             Strip { Option("Все предметы"){s.sub=""}
                 s.subjects.forEach{sub-> FilterChip(s.sub==sub.id,{s.sub=sub.id},{Text(sub.getString("short"))})} }
             Strip { Option("Класс · все"){grade=""}
                 (5..11).forEach{n->FilterChip(grade==n.toString(),{grade=n.toString()},{Text("$n")})} }
+            }}
+            Row(Modifier.fillMaxWidth().padding(top=20.dp),verticalAlignment=Alignment.CenterVertically){
+                Text(if(filter=="Все")"Материалы" else filter,fontFamily=FontFamily.Serif,fontSize=22.sp)
+                Spacer(Modifier.weight(1f))
+                Text("${found.size}",color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+            }
         }
         items(found,key={it.id}){Tile(s,it)}
     }
@@ -231,6 +303,7 @@ fun openUrl(s:Study,url:String){
         Option("A+"){prefs.put("size",minOf(130,prefs.getInt("size")+10));s.save()}
         Option(if(s.timer>0)"Остановить" else "Таймер"){s.timer=if(s.timer>0)0 else 1500}
     }
+    Option("Обновить каталог"){updateCatalog(s.app,true);s.notice="Обновление запрошено"}
     Text("Фоновые загрузки · "+if(prefs.optBoolean("wifi"))"безлимитная сеть" else "любая сеть")
     Switch(checked=prefs.optBoolean("wifi"),onCheckedChange={prefs.put("wifi",it);s.save()})
     s.items.filter{s.available(it)}.forEach{Tile(s,it)}
