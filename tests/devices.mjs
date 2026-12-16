@@ -61,6 +61,28 @@ try {
     assert.ok(Object.values(profile.lessons).some((x) => x.note === 'Вторая лекция'));
     assert.deepEqual(errors, []);
     console.log('Direct WebRTC profile transfer between isolated browser contexts OK');
+    for (const page of [a,b]) {
+      await page.goto(root+'#/plan');
+      await click(page,'Собрать план');
+      await page.getByText('Редактировать план вдвоём',{exact:true}).click();
+    }
+    await click(a,'Создать приглашение');
+    await a.getByLabel('Ваш код').waitFor();
+    await transfer(a,b);
+    await click(b,'Ответить на приглашение');
+    await b.getByLabel('Ваш код').waitFor();
+    await transfer(b,a);
+    await click(a,'Принять ответ');
+    await click(a,'Открыть мой план для двоих');
+    await b.getByLabel('Общая цель').waitFor();
+    await a.getByLabel('Общая цель').fill('Новая общая цель');
+    await b.getByLabel('Название недели').fill('Общая первая неделя');
+    await b.waitForFunction(()=>Array.from(document.querySelectorAll('textarea')).some(e=>e.value==='Новая общая цель'));
+    await a.waitForFunction(()=>Array.from(document.querySelectorAll('textarea')).some(e=>e.value==='Общая первая неделя'));
+    await click(b,'Сохранить у себя');
+    const saved=await b.evaluate(()=>JSON.parse(localStorage.getItem('orp-profile-v1')));
+    assert.ok(Object.values(saved.plans).some(p=>p.goal==='Новая общая цель'));
+    console.log('Collaborative plan independent edits and saved profile OK');
   }
 } finally {
   await browser.close();
