@@ -38,6 +38,7 @@ export type LevelId = 'start' | 'basic' | 'advanced' | 'final' | 'international'
 export type AccessId = 'free' | 'selective' | 'mixed' | 'paid';
 
 export interface Material {
+  clips?: { video: string; label: string }[];
   license?: string;
   download?: boolean;
   noVpn?: boolean;

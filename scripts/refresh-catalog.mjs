@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { galleries } from './mit.mjs';
 // Пайплайн пополнения базы: собирает олимпиады с живых источников, проверяет и
 // дописывает новые записи в public/data/catalog-live.json. Сайт читает этот файл
 // и подмешивает записи к встроенному каталогу — счётчики обновляются без правки кода.
@@ -229,6 +230,7 @@ const parseVososh = (html) => {
 };
 
 const SOURCES = [
+  ...galleries,
   {
     name: 'olimpiada.ru',
     url: 'https://olimpiada.ru/activities',

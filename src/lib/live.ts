@@ -94,6 +94,21 @@ const parseOne = (raw: unknown): Material | null => {
     access: oneOf<AccessId>(raw.access, ACCESS_IDS) ?? 'free',
   };
 
+  if (
+    new URL(url).hostname === 'ocw.mit.edu' &&
+    Array.isArray(raw.clips) &&
+    raw.clips.length > 0 &&
+    raw.clips.length <= 120
+  ) {
+    const clips = raw.clips.filter(isDict).map((c) => ({ video: text(c.video), label: text(c.label, 160) }));
+    if (
+      clips.length !== raw.clips.length ||
+      !clips.every((c) => /^[a-zA-Z0-9_-]{11}$/.test(c.video) && c.label) ||
+      new Set(clips.map((c) => c.video)).size !== clips.length
+    )
+      return null;
+    material.clips = clips;
+  }
   if (text(raw.license, 120)) material.license = text(raw.license, 120);
   if (raw.download === true && material.license) material.download = true;
   if (raw.noVpn === true) material.noVpn = true;
@@ -188,14 +203,16 @@ const writeCache = (items: Material[]): void => {
   }
 };
 
-const fetchLive = async (cached: Cache | null): Promise<Material[] | null> => {
+const remote =
+  'https://raw.githubusercontent.com/hidsp/olymp-radar-pro-github/catalog-data/catalog-live.json';
+const fetchLive = async (cached: Cache | null, source = LIVE_URL): Promise<Material[] | null> => {
   if (typeof fetch !== 'function' || typeof AbortController !== 'function') return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_BUDGET);
   try {
     if (cached) {
       try {
-        const delta = await fetch(LIVE_URL.replace('catalog-live', 'catalog-delta'), {
+        const delta = await fetch(source.replace('catalog-live', 'catalog-delta'), {
           signal: controller.signal,
           cache: 'no-cache',
           redirect: 'error',
@@ -214,12 +231,15 @@ const fetchLive = async (cached: Cache | null): Promise<Material[] | null> => {
               changed.length === patch.changed.length &&
               patch.base.every(
                 (pair: unknown, i: number) =>
-                  Array.isArray(pair) && pair[0] === cached.items[i].id && pair[1] === cached.items[i].checkedAt,
+                  Array.isArray(pair) &&
+                  pair[0] === cached.items[i].id &&
+                  pair[1] === cached.items[i].checkedAt,
               )
             ) {
               for (const m of changed) rows.set(m.id, m);
               const next = patch.order.map((id: string) => rows.get(id));
-              if (next.length && next.every(Boolean) && new Set(patch.order).size === next.length) return next;
+              if (next.length && next.every(Boolean) && new Set(patch.order).size === next.length)
+                return next;
             }
           }
         }
@@ -227,7 +247,7 @@ const fetchLive = async (cached: Cache | null): Promise<Material[] | null> => {
         /* Fall back to the full feed. */
       }
     }
-    const response = await fetch(LIVE_URL, {
+    const response = await fetch(source, {
       signal: controller.signal,
       cache: 'no-cache',
       redirect: 'error',
@@ -249,7 +269,12 @@ export async function hydrateLiveCatalog(): Promise<number> {
   const cached = readCache();
   if (cached) mergeLive(cached.items);
 
-  const fresh = await fetchLive(cached);
+  const published =
+    typeof location !== 'undefined' &&
+    ['olymp-radar-pro.surge.sh', 'study.olympradar.test'].includes(location.hostname);
+  let fresh = await fetchLive(cached, published ? remote : LIVE_URL);
+  if (!fresh && published && !cached && location.hostname === 'olymp-radar-pro.surge.sh')
+    fresh = await fetchLive(null);
   if (fresh) {
     writeCache(fresh);
     return mergeLive(fresh);

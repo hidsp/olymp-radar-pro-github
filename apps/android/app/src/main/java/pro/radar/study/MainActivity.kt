@@ -291,8 +291,10 @@ fun openUrl(s:Study,url:String){
             }}.onSuccess{pending=it}.onFailure{s.notice="Неверный файл. Профиль не изменён"}
         }
     }
-    pending?.let{newData->AlertDialog(onDismissRequest={pending=null},title={Text("Заменить текущий профиль?")},
-        confirmButton={Option("Импортировать"){s.data=newData;s.save();pending=null}},
+    pending?.let{newData->AlertDialog(onDismissRequest={pending=null},title={Text("Как перенести прогресс?")},
+        text={Column{Text("Можно объединить уроки, конспекты и закладки. Позиция берётся из последней записи, время за день по максимуму. В трек, планы, задачи и подборки добавляются только новые записи. Настройки и напоминания остаются на устройстве.")
+            Option("Объединить"){runCatching{joinLessons(s.data,newData)}.onSuccess{s.data=it;s.save();pending=null;s.notice="Объединено"}.onFailure{s.notice="Не удалось объединить. Проверьте размер заметок и число закладок.";pending=null}}}},
+        confirmButton={Option("Заменить всё"){s.data=newData;s.save();pending=null}},
         dismissButton={Option("Отмена"){pending=null}})}
     val minutes=p.section("minutes")
     Text("${minutes.keysList().sumOf{minutes.getInt(it)}} мин · ${minutes.length()} дней · ${p.section("lessons").length()} занятий")

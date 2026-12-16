@@ -18,6 +18,38 @@ import kotlinx.coroutines.*
 import java.io.File
 
 @Composable fun Reader(s:Study,m:Obj){
+    val clips=remember(m){runCatching{
+        m.rows("clips").take(120).filter{it.optString("video").matches(Regex("[a-zA-Z0-9_-]{11}"))&&it.optString("label").isNotBlank()}
+    }.getOrDefault(emptyList())}
+    if(clips.isEmpty()){Lesson(s,m);return}
+    val history=s.data.section("lessons")
+    fun clipId(i:Int)=m.id+":"+clips[i].getString("video")
+    var current by remember(m){mutableIntStateOf(clips.indices.maxByOrNull{history.optJSONObject(clipId(it))?.optString("updatedAt")?:""}?:0)}
+    var expanded by remember{mutableStateOf(false)}
+    Text(m.title,style=MaterialTheme.typography.headlineSmall)
+    val completed=clips.indices.count{history.optJSONObject(clipId(it))?.optBoolean("done")==true}
+    Text("$completed из ${clips.size} пройдено")
+    LinearProgressIndicator(progress={completed.toFloat()/clips.size},modifier=Modifier.fillMaxWidth())
+    Strip{
+        Option("Оглавление"){expanded=!expanded}
+        if(current>0)Option("Назад"){current--}
+        if(current+1<clips.size)Option("Дальше"){current++}
+        Option("Сайт MIT"){openUrl(s,m.getString("url"))}
+    }
+    if(expanded)clips.forEachIndexed{i,c->
+        TextButton(onClick={current=i;expanded=false}){Text((if(history.optJSONObject(clipId(i))?.optBoolean("done")==true)"✓ " else "")+c.getString("label"))}
+    }
+    key(current){
+        val row=remember(m,current){Obj(m.toString()).apply{
+            remove("clips")
+            put("id",clipId(current));put("title",clips[current].getString("label"));put("desc","MIT OpenCourseWare")
+            put("url","https://www.youtube.com/watch?v="+clips[current].getString("video"))
+            put("download",false)
+        }}
+        Lesson(s,row)
+    }
+}
+@Composable private fun Lesson(s:Study,m:Obj){
     val l=s.data.lesson(m.id)
     var pos by remember { mutableDoubleStateOf(l.getDouble("position")) }
     var notes by remember {mutableStateOf(l.getString("note"))}
