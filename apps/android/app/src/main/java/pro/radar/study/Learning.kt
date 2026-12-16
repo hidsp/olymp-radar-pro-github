@@ -125,6 +125,7 @@ import com.google.zxing.qrcode.QRCodeWriter
         }
     }else{
         Text(p.title+" · "+p.optString("goal"),style=MaterialTheme.typography.titleLarge)
+        Exports(s,p)
         Option("Поделиться · QR"){s.showQR=share(Obj().put("kind","plan").put("plan",p))}
         val completed=p.optJSONArray("completed")?:JSONArray()
         val done=(0 until completed.length()).map{completed.getInt(it)}.toMutableSet()

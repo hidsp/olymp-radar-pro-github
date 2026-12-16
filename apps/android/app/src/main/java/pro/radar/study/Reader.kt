@@ -87,7 +87,9 @@ import java.io.File
     } else if(canonical!=null && !pdf && !canonical.substringBefore('?').endsWith(".mp4",true)) {
         key(seek){Embedded(canonical,seek?:pos){v->if(kotlin.math.abs(pos-v)>0.25){pos=v;sync()}}}
     }
+    if(!bundled && canonical==null && safe(url) && m.optString("formats").contains("courses"))key(url){CoursePage(url)}
     Strip {
+
         if(safe(url)) Option("Перейти к источнику"){openUrl(s,url)}
         if(ready)Option("Удалить копию"){file.delete();s.revision++}
         else if(m.optBoolean("download"))Option("Сохранить"){s.queue(m)}

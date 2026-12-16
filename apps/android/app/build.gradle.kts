@@ -10,8 +10,8 @@ android {
         applicationId = "pro.radar.study"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0-dev"
+        versionCode = 2
+        versionName = "1.1.0-dev"
     }
     buildFeatures { compose = true }
     compileOptions {

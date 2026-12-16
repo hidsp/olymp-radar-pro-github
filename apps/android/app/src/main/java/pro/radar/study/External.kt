@@ -21,6 +21,8 @@ fun mediaLink(value:String):String? {
     val path=u.path?:""
     when(host){
         "youtube.com","youtu.be","m.youtube.com","youtube-nocookie.com"->{
+            val list=u.getQueryParameter("list")
+            if(path in listOf("/playlist","/embed/videoseries") && list!=null && list.matches(Regex("[a-zA-Z0-9_-]{10,100}")))return "https://www.youtube-nocookie.com/embed/videoseries?enablejsapi=1&list=$list"
             val id=when{
                 host=="youtu.be" -> path.drop(1)
                 path=="/watch"->u.getQueryParameter("v")
@@ -105,4 +107,30 @@ fun remotePdf(url:String,file:File){
             while(true){val n=src.read(buf);if(n<0)break;total+=n;require(total<80000000);out.write(buf,0,n)}
         }}
     } finally {c.disconnect()}
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable fun CoursePage(url:String){
+    var visible by remember(url){mutableStateOf(false)}
+    val host=Uri.parse(url).host
+    var web by remember(url){mutableStateOf<WebView?>(null)}
+    Option(if(visible)"Закрыть курс" else "Посмотреть курс здесь"){visible=!visible}
+    if(!visible)return
+    Text("Источник · $host. Для входа и перехода на другие сайты откройте оригинал.")
+    AndroidView(factory={ctx->WebView(ctx).apply{
+        settings.javaScriptEnabled=true
+        settings.allowContentAccess=false
+        settings.allowFileAccess=false
+        settings.domStorageEnabled=true
+        settings.mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this,false)
+        webViewClient=object:WebViewClient(){
+            override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=
+                r.isForMainFrame && (r.url.host!=host||!safe(r.url.toString()))
+        }
+        loadUrl(url)
+        web=this
+    }},modifier=Modifier.fillMaxWidth().aspectRatio(0.7f))
+    Option("Назад по курсу"){web?.let{if(it.canGoBack())it.goBack() else visible=false}}
+    DisposableEffect(url){onDispose{web?.stopLoading();web?.destroy();web=null}}
 }
