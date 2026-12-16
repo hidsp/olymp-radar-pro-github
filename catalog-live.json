@@ -1,0 +1,529 @@
+{
+ "updatedAt": "2026-12-16T06:04:19.646Z",
+ "checkedAt": "2026-12-16",
+ "total": 18,
+ "items": [
+  {
+   "id": "live-vososh-engl",
+   "title": "Всероссийская олимпиада школьников: Английский язык",
+   "org": "ВсОШ",
+   "subject": "english",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Английский язык».",
+   "url": "https://vos.olimpiada.ru/subject/engl",
+   "tags": [
+    "Английский язык",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-astr",
+   "title": "Всероссийская олимпиада школьников: Астрономия",
+   "org": "ВсОШ",
+   "subject": "astronomy",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Астрономия».",
+   "url": "https://vos.olimpiada.ru/subject/astr",
+   "tags": [
+    "Астрономия",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-biol",
+   "title": "Всероссийская олимпиада школьников: Биология",
+   "org": "ВсОШ",
+   "subject": "biology",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Биология».",
+   "url": "https://vos.olimpiada.ru/subject/biol",
+   "tags": [
+    "Биология",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-geog",
+   "title": "Всероссийская олимпиада школьников: География",
+   "org": "ВсОШ",
+   "subject": "geography",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «География».",
+   "url": "https://vos.olimpiada.ru/subject/geog",
+   "tags": [
+    "География",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-secr",
+   "title": "Всероссийская олимпиада школьников: Инф. безопасность в рамках предмета «Информатика»",
+   "org": "ВсОШ",
+   "subject": "informatics",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Инф. безопасность в рамках предмета «Информатика»».",
+   "url": "https://vos.olimpiada.ru/subject/secr",
+   "tags": [
+    "Инф. безопасность в рамках предм",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-ai",
+   "title": "Всероссийская олимпиада школьников: Иск. интеллект в рамках предмета «Информатика»",
+   "org": "ВсОШ",
+   "subject": "informatics",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Иск. интеллект в рамках предмета «Информатика»».",
+   "url": "https://vos.olimpiada.ru/subject/ai",
+   "tags": [
+    "Иск. интеллект в рамках предмета",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-hist",
+   "title": "Всероссийская олимпиада школьников: История",
+   "org": "ВсОШ",
+   "subject": "history",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «История».",
+   "url": "https://vos.olimpiada.ru/subject/hist",
+   "tags": [
+    "История",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-litr",
+   "title": "Всероссийская олимпиада школьников: Литература",
+   "org": "ВсОШ",
+   "subject": "literature",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Литература».",
+   "url": "https://vos.olimpiada.ru/subject/litr",
+   "tags": [
+    "Литература",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-math",
+   "title": "Всероссийская олимпиада школьников: Математика",
+   "org": "ВсОШ",
+   "subject": "math",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Математика».",
+   "url": "https://vos.olimpiada.ru/subject/math",
+   "tags": [
+    "Математика",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-soci",
+   "title": "Всероссийская олимпиада школьников: Обществознание",
+   "org": "ВсОШ",
+   "subject": "social",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Обществознание».",
+   "url": "https://vos.olimpiada.ru/subject/soci",
+   "tags": [
+    "Обществознание",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-law",
+   "title": "Всероссийская олимпиада школьников: Право",
+   "org": "ВсОШ",
+   "subject": "law",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Право».",
+   "url": "https://vos.olimpiada.ru/subject/law",
+   "tags": [
+    "Право",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-prog",
+   "title": "Всероссийская олимпиада школьников: Программирование в рамках предмета «Информатика»",
+   "org": "ВсОШ",
+   "subject": "informatics",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Программирование в рамках предмета «Информатика»».",
+   "url": "https://vos.olimpiada.ru/subject/prog",
+   "tags": [
+    "Программирование в рамках предме",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-robo",
+   "title": "Всероссийская олимпиада школьников: Робототехника в рамках предмета «Информатика»",
+   "org": "ВсОШ",
+   "subject": "informatics",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Робототехника в рамках предмета «Информатика»».",
+   "url": "https://vos.olimpiada.ru/subject/robo",
+   "tags": [
+    "Робототехника в рамках предмета ",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-russ",
+   "title": "Всероссийская олимпиада школьников: Русский язык",
+   "org": "ВсОШ",
+   "subject": "russian",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Русский язык».",
+   "url": "https://vos.olimpiada.ru/subject/russ",
+   "tags": [
+    "Русский язык",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-phys",
+   "title": "Всероссийская олимпиада школьников: Физика",
+   "org": "ВсОШ",
+   "subject": "physics",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Физика».",
+   "url": "https://vos.olimpiada.ru/subject/phys",
+   "tags": [
+    "Физика",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-chem",
+   "title": "Всероссийская олимпиада школьников: Химия",
+   "org": "ВсОШ",
+   "subject": "chemistry",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Химия».",
+   "url": "https://vos.olimpiada.ru/subject/chem",
+   "tags": [
+    "Химия",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-ekol",
+   "title": "Всероссийская олимпиада школьников: Экология",
+   "org": "ВсОШ",
+   "subject": "biology",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Экология».",
+   "url": "https://vos.olimpiada.ru/subject/ekol",
+   "tags": [
+    "Экология",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  },
+  {
+   "id": "live-vososh-econ",
+   "title": "Всероссийская олимпиада школьников: Экономика",
+   "org": "ВсОШ",
+   "subject": "economics",
+   "formats": [
+    "olympiads"
+   ],
+   "grades": [
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11"
+   ],
+   "level": "final",
+   "desc": "Официальный сайт Всероссийской олимпиады школьников — страница по предмету «Экономика».",
+   "url": "https://vos.olimpiada.ru/subject/econ",
+   "tags": [
+    "Экономика",
+    "ВсОШ"
+   ],
+   "lang": "ru",
+   "scope": "ru",
+   "checkedAt": "2026-12-16",
+   "access": "free"
+  }
+ ]
+}
