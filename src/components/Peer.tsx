@@ -1,3 +1,4 @@
+import {Coedit} from './Coedit';
 import { useEffect, useRef, useState } from 'react';
 import { snapshot, save, decode, type Profile } from '../lib/profile';
 
@@ -18,7 +19,8 @@ async function describe(pc: RTCPeerConnection) {
   if (!pc.localDescription?.sdp.includes('a=candidate:')) throw Error('no-network');
   return btoa(JSON.stringify(pc.localDescription));
 }
-export function Peer() {
+export function Peer({plans=false}:{plans?:boolean}) {
+  const label=plans?'plan-v1':'profile-v1';
   const connection = useRef<RTCPeerConnection | null>(null);
   const channel = useRef<RTCDataChannel | null>(null);
   const [input, fill] = useState(''),
@@ -27,6 +29,7 @@ export function Peer() {
   const [offer, waiting] = useState(false),
     [busy, lock] = useState(false),
     [connected, ready] = useState(false);
+  const [creator,setCreator]=useState(false);
   const [pending, receive] = useState<Profile>();
   useEffect(
     () => () => {
@@ -41,6 +44,7 @@ export function Peer() {
     old?.close();
     channel.current = null;
     ready(false);
+    setCreator(false);
     waiting(false);
     code('');
     fill('');
@@ -52,7 +56,7 @@ export function Peer() {
     const pc = new RTCPeerConnection({ iceServers: [] });
     connection.current = pc;
     function configure(ch: RTCDataChannel) {
-      if (ch.label !== 'profile-v1' || channel.current) {
+      if (ch.label !== label || channel.current) {
         ch.close();
         return;
       }
@@ -72,6 +76,7 @@ export function Peer() {
           info('Соединение закрыто');
         }
       };
+      if(plans)return;
       ch.onmessage = (e) => {
         if (connection.current !== pc) return;
         try {
@@ -102,7 +107,8 @@ export function Peer() {
     try {
       if (create) {
         const { pc, configure } = setup();
-        configure(pc.createDataChannel('profile-v1'));
+        setCreator(true);
+        configure(pc.createDataChannel(label));
         code(await describe(pc));
         waiting(true);
         info('Передайте приглашение на второе устройство');
@@ -162,7 +168,7 @@ export function Peer() {
   if (typeof RTCPeerConnection === 'undefined') return null;
   return (
     <details>
-      <summary>Прямая передача по Wi-Fi</summary>
+      <summary>{plans?'Редактировать план вдвоём':'Прямая передача по Wi-Fi'}</summary>
       <p>
         Откройте раздел на обоих устройствах в одной сети. Создайте приглашение, вставьте его на втором
         устройстве и верните ответ на первое. Используйте только свои коды и личный канал связи. Коды могут
@@ -194,7 +200,8 @@ export function Peer() {
           </button>
         </>
       )}
-      {connected && (
+      {connected&&plans&&channel.current&&<Coedit channel={channel.current} canStart={creator}/>}
+      {connected && !plans && (
         <button className="chip" onClick={send}>
           Передать профиль
         </button>

@@ -1,3 +1,4 @@
+import { Transcript } from './Transcript';
 import { Tutor } from './Tutor';
 import { problems } from '../data/problems';
 import { lessons } from '../data/lessons';
@@ -312,6 +313,7 @@ function Lesson({
           ))}
       </div>
       <div className="study-tools">
+        {media.kind!=='pdf'&&<Transcript key={m.id} id={m.id} source={media.kind==='mp4'?src:''} jump={go}/>}
         {m.download && !bundled && (
           <button className="btn btn-secondary btn-sm" disabled={busy} onClick={toggle}>
             {busy ? 'Подождите…' : offline ? 'Удалить загрузку' : 'Скачать для офлайна'}

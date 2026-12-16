@@ -1,3 +1,4 @@
+import {Peer} from '../components/Peer';
 import { problems } from '../data/problems';
 import { day, schedule, calendar, downloadText } from '../lib/schedule';
 import { useProfile } from '../lib/profile';
@@ -236,7 +237,7 @@ export function PlanPage({ plan, onSetPlan, ai, onSetAi, onOpenCatalog }: Props)
           )}
         </form>
 
-        <div className="plan-result">
+        <div className="plan-result"><Peer plans/>
           {plan ? (
             <>
               <div className="plan-head">

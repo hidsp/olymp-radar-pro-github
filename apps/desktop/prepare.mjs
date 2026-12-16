@@ -13,3 +13,4 @@ await build({
 mkdirSync(outDir+'/data',{recursive:true});
 copyFileSync('dist/data/learning.json',outDir+'/data/learning.json');
 cpSync('public/lessons',outDir+'/lessons',{recursive:true});
+import { execFileSync } from 'node:child_process'; execFileSync(process.execPath,['scripts/python.mjs',outDir]);

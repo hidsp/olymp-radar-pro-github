@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src 'self'; connect-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src 'self' blob:; frame-src 'self' blob:; connect-src 'self';">
 <style>
 body{font:15px system-ui;margin:0;padding:16px;background:#1a2030;color:#e3eaff}
 textarea,output{box-sizing:border-box;width:100%;padding:12px;border:0;border-radius:12px;background:#101624;color:#dfe6fe;font:15px monospace;display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 textarea{height:125px}button{border:none;border-radius:24px;color:#182440;background:#bed3ff;font-weight:600;margin:12px 0;padding:12px 20px}
 output{height:75px;overflow:auto}
 </style></head>
-<body><textarea spellcheck="false" aria-label="Код JavaScript">const q = 40;
+<body><select aria-label="Язык"><option value="js">JavaScript</option><option value="python">Python 3</option></select><textarea spellcheck="false" aria-label="Код JavaScript">const q = 40;
 80*q - q**2 - 100</textarea><button>Запустить</button><output></output>
 <script type="module" src="./start.js"></script></body></html>

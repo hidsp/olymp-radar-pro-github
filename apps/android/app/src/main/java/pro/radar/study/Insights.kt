@@ -154,11 +154,11 @@ fun forecast(p:Obj):List<LocalDate>{
 @android.annotation.SuppressLint("SetJavaScriptEnabled")
 @Composable fun Scratchpad(){
     var show by remember{mutableStateOf(false)}
-    Option(if(show)"Скрыть код" else "Локальный JavaScript"){show=!show}
+    Option(if(show)"Скрыть код" else "Python и JavaScript"){show=!show}
     if(!show)return
-    Text("QuickJS · 12 МБ · до 1,2 с вычислений")
+    Text("Pyodide и QuickJS · локальное выполнение")
     androidx.compose.ui.viewinterop.AndroidView(
-        modifier=Modifier.fillMaxWidth().height(315.dp),
+        modifier=Modifier.fillMaxWidth().height(365.dp),
         factory={ctx->android.webkit.WebView(ctx).apply{
             settings.javaScriptEnabled=true
             settings.allowContentAccess=false
@@ -176,7 +176,7 @@ fun forecast(p:Obj):List<LocalDate>{
                         else->"application/octet-stream"
                     }
                     val src=if(u.scheme=="https" && u.host=="appassets.androidplatform.net" &&
-                        path.matches(Regex("(index[.]html|assets/[a-zA-Z0-9._-]+)"))){
+                        path.matches(Regex("(index[.]html|(?:assets|python)/[a-zA-Z0-9._-]+)"))){
                         runCatching{ctx.assets.open("lab/"+path)}.getOrNull()
                     }else null
                     return android.webkit.WebResourceResponse(type,if(type=="application/wasm")null else "UTF-8",src)

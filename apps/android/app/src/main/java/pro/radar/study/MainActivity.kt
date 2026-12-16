@@ -236,6 +236,7 @@ fun openUrl(s:Study,url:String){
     LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
         item{
             Heading("Библиотека")
+            Admissions(s)
             val totals=remember(s.items){s.items.flatMap{r->r.getJSONArray("formats").let{a->List(a.length()){a.getString(it)}}}.groupingBy{it}.eachCount()}
             Text("${s.items.size} материалов  ·  ${totals["courses"]?:0} курсов  ·  ${totals["olympiads"]?:0} олимпиад",fontSize=13.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))

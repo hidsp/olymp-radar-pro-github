@@ -73,7 +73,6 @@ jobs:
       - name: Deploy and verify
         env:
           SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
-          SURGE_LOGIN: ${{ secrets.SURGE_LOGIN }}
         run: |
           if [ -z "$SURGE_TOKEN" ]; then echo "::error::SURGE_TOKEN is not configured"; exit 1; fi
           npx --yes surge@0.59.0 ./dist olymp-radar-pro.surge.sh

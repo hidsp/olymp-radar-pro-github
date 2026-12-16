@@ -74,6 +74,10 @@ try {
       assert.ok((await page.locator('output').textContent()).startsWith(expected));
     }
     console.log('Android QuickJS sandbox isolation and time limit OK');
+    await page.locator('select').selectOption('python');
+    await page.locator('button').click();
+    await page.waitForFunction(()=>document.querySelector('output').textContent==='120',null,{timeout:50000});
+    console.log('Android local Pyodide panel OK');
   });
 } finally {
   await browser.close();

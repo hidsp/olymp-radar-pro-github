@@ -1,5 +1,10 @@
+import {python} from '../lib/python';
 import { useEffect, useRef, useState } from 'react';
 export function CodeLab() {
+  const [py,edit]=useState('from math import comb\nprint(comb(10, 3))')
+  const [result,display]=useState('')
+  const stopPython=useRef<()=>void>(()=>{})
+  useEffect(()=>()=>stopPython.current(),[])
   const [code, setCode] = useState('const q = 40;\n80*q - q**2 - 100');
   const [out, setOut] = useState('');
   const current = useRef<Worker | null>(null);
@@ -22,6 +27,14 @@ export function CodeLab() {
     worker.postMessage(code);
   }
   return (
+    <><details className="lab">
+      <summary>Python · Pyodide</summary>
+      <p>Python 3 со стандартной библиотекой. Программа работает в отдельном воркере браузера без установки пакетов. Лимит времени 45 секунд.</p>
+      <textarea className="note-area" aria-label="Код Python" spellCheck={false} value={py} maxLength={30000} onChange={e=>edit(e.target.value)}/>
+      <div className="study-tools"><button className="chip" onClick={()=>{stopPython.current();display('Запуск…');stopPython.current=python(py,display)}}>Запустить Python</button>
+      <button className="chip" onClick={()=>{stopPython.current();display('Остановлено')}}>Остановить</button></div>
+      <output aria-label="Вывод Python" style={{whiteSpace:'pre-wrap'}}>{result}</output>
+    </details>
     <details className="lab">
       <summary>Песочница JavaScript</summary>
       <p>Выводится последнее выражение. Нет доступа к сети и странице. Лимит движка 12 МБ и 1,2 секунды.</p>
@@ -39,6 +52,6 @@ export function CodeLab() {
         </button>
         <output>{out}</output>
       </div>
-    </details>
+    </details></>
   );
 }

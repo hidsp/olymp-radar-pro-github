@@ -1,3 +1,4 @@
+import {Studio} from './Studio';
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { decode, snapshot, save, recordLesson, useProfile, setPlan, visit, setTrack } from '../../../src/lib/profile';
@@ -32,7 +33,17 @@ void refreshLibrary();
 function Pane(){
   const p=useProfile();
   const [active,select]=useState<Material>(lessons[0]);
-  const [page,go]=useState('read');
+  const [page,go]=useState(host?'read':'home');
+  const [reply,answer]=useState(''),[notice,notify]=useState(''),[query,filter]=useState('')
+  useEffect(()=>{const t=setTimeout(()=>notify(''),4500);return()=>clearTimeout(t)},[notice])
+  function action(kind:string,v?:unknown){
+    if(kind==='split-toggle'){go('read');side(x=>!x)}
+    else if(kind==='bookmark-toggle'){
+      const id=String(v),track={...snapshot().track}
+      if(track[id])delete track[id];else track[id]={id,status:'planned',addedAt:new Date().toISOString(),note:''}
+      setTrack(track)
+    }else send(kind,v)
+  }
   const [ready,start]=useState(false);
   const [ai,setAi]=useState<AiSettings>({baseUrl:'',apiKey:'',model:'',enabled:false});
   const [keyword,search]=useState('')
@@ -47,10 +58,13 @@ function Pane(){
           case 'init':
           case 'import':{
             const next=c.data?decode(c.data,snapshot()):snapshot();
-            save(next,true);start(true);
+            save(next,true);start(true);if(c.home)go('home');
             if(c.kind==='import')send('status','Профиль восстановлен');
             break;
           }
+          case 'notice':notify(c.data);break;
+          case 'search':filter(c.data);go('catalog');break;
+          case 'reply':answer(c.data);break;
           case 'show':go(c.data);break;
           case 'split':side(v=>!v);break;
           case 'select':{
@@ -93,24 +107,28 @@ function Pane(){
   useEffect(()=>{if(ready)send('profile',p)},[ready,p]);
   useEffect(()=>{
     document.documentElement.style.fontSize=p.prefs.size+'%';
-    document.documentElement.dataset.theme='dark';
+    document.documentElement.dataset.theme='light';
     if(ready)send('active',{id:active.id,title:active.title});
   },[active,ready,p.prefs.size]);
   useEffect(()=>{
     function keys(e:KeyboardEvent){
       if(e.ctrlKey && ['k','s','j','b'].includes(e.key.toLowerCase())){
-        e.preventDefault();send('key',e.key.toLowerCase())
+        e.preventDefault();const k=e.key.toLowerCase()
+        if(k==='s')send('export')
+        if(k==='j')action('split-toggle')
+        if(k==='b')action('bookmark-toggle',active.id)
       }
     }
     document.addEventListener('keydown',keys);
     return ()=>document.removeEventListener('keydown',keys)
-  },[]);
+  },[active]);
   if(!ready)return <p>Открываем библиотеку…</p>;
   const m=active;
   const choose=(row:Material)=>{select(row);visit(row.id);go('read')};
   const years:number[]=input.archives[m.id]??[];
   const more=CATALOG.filter(r=>r.id!==m.id && r.subject===m.subject).slice(0,5);
   return <TutorSettings.Provider value={ai}>
+    <Studio {...{page,go,choose,m,send:action,reply,notice,query,search:filter,split}}>
     <Suspense fallback={<p>Загружаем инструменты…</p>}>
       {page==='read'&&<div className={split?'split':''}>
         <article>
@@ -145,7 +163,7 @@ function Pane(){
         {matches.map(row=><button className="result" key={row.id} onClick={()=>choose(row)}>{row.title}</button>)}
         <SharedImport paste />
         <Share data={{kind:'list',name:'Мой трек',ids:Object.keys(p.track).slice(0,200)}}/></>}
-    </Suspense>
+    </Suspense></Studio>
   </TutorSettings.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<Pane/>);
