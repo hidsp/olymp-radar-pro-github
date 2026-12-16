@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+const path=process.argv[3]??'public/data/catalog-live.json';
+const read=file=>JSON.parse(readFileSync(file,'utf8'));
+const feed=read(process.argv[2]);
+const local=read(path);
+if(!Array.isArray(feed.items)||!feed.items.length)throw Error('Missing previous feed');
+const ids=new Set(feed.items.map(m=>m.id));
+feed.items.push(...local.items.filter(m=>m.clips&&!ids.has(m.id)));
+feed.total=feed.items.length;
+writeFileSync(path,JSON.stringify(feed));
