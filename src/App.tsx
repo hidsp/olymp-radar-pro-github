@@ -2,7 +2,7 @@ import { useDiagnostics } from './components/Diagnostics';
 import { LocalModel } from './components/LocalModel';
 import { TutorSettings } from './components/Tutor';
 import { useReminders } from './components/Season';
-import { useClock } from './components/Dashboard';
+import { useClock } from './lib/clock';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { AiSettings, FormatId, GradeId, LevelId, Material, SubjectId, TrackItem } from './types';
 import { BY_ID, CATALOG } from './data/catalog';

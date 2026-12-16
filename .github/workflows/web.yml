@@ -21,6 +21,7 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run staging
+      - run: node tests/devices.mjs
       - run: npm run test:panels
       - uses: actions/upload-artifact@v4
         with:

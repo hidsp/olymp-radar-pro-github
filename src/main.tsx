@@ -16,7 +16,7 @@ void hydrateLiveCatalog();
 window.addEventListener('online', () => void hydrateLiveCatalog());
 window.setInterval(() => {
   if (navigator.onLine) void hydrateLiveCatalog();
-}, 6 * 3600000);
+}, 3600000);
 import { refreshLibrary } from './lib/downloads';
 void refreshLibrary().catch(() => {});
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

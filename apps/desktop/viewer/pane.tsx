@@ -2,10 +2,12 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { decode, snapshot, save, recordLesson, useProfile, setPlan, visit, setTrack } from '../../../src/lib/profile';
 import { BY_ID, CATALOG } from '../../../src/data/catalog';
-import { mergeLive } from '../../../src/lib/live';
+import { CoursePreview } from '../../../src/components/CoursePreview';
+import { hydrateLiveCatalog,CATALOG_EVENT,mergeLive } from '../../../src/lib/live';
 import { lessons } from '../../../src/data/lessons';
 import { refreshLibrary } from '../../../src/lib/downloads';
-import { Dashboard, useClock } from '../../../src/components/Dashboard';
+import {useClock} from '../../../src/lib/clock';
+import { Dashboard } from '../../../src/components/Dashboard';
 import { Library } from '../../../src/components/Library';
 import { Season, useReminders } from '../../../src/components/Season';
 import { Compare } from '../../../src/components/Compare';
@@ -33,6 +35,8 @@ function Pane(){
   const [page,go]=useState('read');
   const [ready,start]=useState(false);
   const [ai,setAi]=useState<AiSettings>({baseUrl:'',apiKey:'',model:'',enabled:false});
+  const [keyword,search]=useState('')
+  const [matches,show]=useState<Material[]>([])
   const [split,side]=useState(false);
   useClock(ready && page!=='profile');
   useReminders(CATALOG);
@@ -76,6 +80,16 @@ function Pane(){
     if(!host)start(true);
     return ()=>host?.removeEventListener('message',receive);
   },[]);
+  useEffect(()=>{
+    if(!ready||location.hostname!=='study.olympradar.test')return;
+    const updated=()=>{select(current=>BY_ID.get(current.id)??current);send('catalog',CATALOG.filter(m=>m.url.startsWith('https://')).map(({id,title,url,subject,formats,desc,org,tags,grades,level})=>({id,title,url,subject,formats,desc,org,tags,grades,level})));};
+    const refresh=()=>void hydrateLiveCatalog();
+    window.addEventListener(CATALOG_EVENT,updated);
+    window.addEventListener('online',refresh);
+    const timer=setInterval(refresh,3600000);
+    refresh();
+    return ()=>{clearInterval(timer);window.removeEventListener('online',refresh);window.removeEventListener(CATALOG_EVENT,updated)}
+  },[ready]);
   useEffect(()=>{if(ready)send('profile',p)},[ready,p]);
   useEffect(()=>{
     document.documentElement.style.fontSize=p.prefs.size+'%';
@@ -103,7 +117,8 @@ function Pane(){
           <div className="source">{m.org}　/　{m.checkedAt}</div>
           <h1>{m.title}</h1>
           <p>{m.desc}</p>
-          {resource(m.url)?<Reader key={m.id} material={m} open={choose} bundled={m.url.startsWith('/lessons/')}/>:<>
+          {m.clips||resource(m.url)?<Reader key={m.id} material={m} open={choose} bundled={m.url.startsWith('/lessons/')}/>:<>
+            <CoursePreview key={m.id} url={m.url}/>
             <button className="chip" onClick={()=>send('source',m.id)}>Перейти к источнику ↗</button>
             <p>{m.status}</p>
             <div className="study-tools">{years.map(y=><button key={y} className="chip" onClick={()=>send('year',{id:m.id,year:y})}>{y}</button>)}</div>
@@ -118,6 +133,16 @@ function Pane(){
       {page==='season'&&<><h1>Календарь</h1><Season items={CATALOG} open={open}/><Compare open={open}/></>}
       {page==='library'&&<Library open={choose}/>}
       {page==='profile'&&<><h1>Мой прогресс</h1><Dashboard open={open}/><LocalModel ai={ai} set={setAi}/>
+        <form onSubmit={async e=>{
+          e.preventDefault()
+          const {askAi}=await import('../../../src/lib/fallback')
+          const result=await askAi(ai,keyword,'all','all')
+          show(result.flatMap(r=>BY_ID.get(r.id)??[]))
+        }}>
+          <input value={keyword} onChange={e=>search(e.target.value)} placeholder="Тема или вопрос по каталогу"/>
+          <button className="chip" disabled={!keyword.trim()}>Подобрать материалы</button>
+        </form>
+        {matches.map(row=><button className="result" key={row.id} onClick={()=>choose(row)}>{row.title}</button>)}
         <SharedImport paste />
         <Share data={{kind:'list',name:'Мой трек',ids:Object.keys(p.track).slice(0,200)}}/></>}
     </Suspense>

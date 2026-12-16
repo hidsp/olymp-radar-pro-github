@@ -7,7 +7,11 @@ import { cachedFile, removeFile, storeFile, useLibrary } from '../lib/downloads'
 import { resource, type Resource } from '../lib/media';
 import type { Material } from '../types';
 const Pdf = lazy(() => import('./Pdf'));
-function Embed({ media, id }: { media: Resource; id: string }) {
+function Embed({ media, id, finish }: { media: Resource; id: string; finish: () => void }) {
+  const complete = useRef(finish);
+  useEffect(() => {
+    complete.current = finish;
+  }, [finish]);
   const frame = useRef<HTMLIFrameElement>(null);
   const [start] = useState(() => snapshot().lessons[id]?.position ?? 0);
   const src = new URL(media.url);
@@ -18,7 +22,8 @@ function Embed({ media, id }: { media: Resource; id: string }) {
   if (media.kind === 'vk' && start) src.searchParams.set('t', Math.floor(start) + 's');
   const origin = src.origin;
   useEffect(() => {
-    let restored = false;
+    let restored = false,
+      playing = false;
     const send = (data: unknown) => frame.current?.contentWindow?.postMessage(JSON.stringify(data), origin);
     function receive(e: MessageEvent) {
       if (e.origin !== origin || e.source !== frame.current?.contentWindow) return;
@@ -27,6 +32,13 @@ function Embed({ media, id }: { media: Resource; id: string }) {
         if (!restored && media.kind === 'rutube' && data.type === 'player:ready') {
           restored = true;
           if (start) send({ type: 'player:setCurrentTime', data: { time: start } });
+        }
+        if (media.kind === 'youtube' && data.event === 'infoDelivery') {
+          if (data.info?.playerState === 1) playing = true;
+          if (playing && data.info?.playerState === 0) {
+            playing = false;
+            complete.current();
+          }
         }
         const seconds =
           media.kind === 'youtube' && data.event === 'infoDelivery'
@@ -116,8 +128,8 @@ function Video({ id, url, finish }: { id: string; url: string; finish: () => voi
         <details>
           <summary>Текст урока</summary>
           <p>
-            При спросе P = 90 − Q и издержках 10Q + 100 прибыль равна 80Q − Q² − 100. Производная 80 − 2Q равна
-            нулю при Q = 40. Вторая производная отрицательна, поэтому это максимум. Цена равна 50.
+            При спросе P = 90 − Q и издержках 10Q + 100 прибыль равна 80Q − Q² − 100. Производная 80 − 2Q
+            равна нулю при Q = 40. Вторая производная отрицательна, поэтому это максимум. Цена равна 50.
           </p>
         </details>
       )}
@@ -157,7 +169,76 @@ function Video({ id, url, finish }: { id: string; url: string; finish: () => voi
     </>
   );
 }
-export default function Reader({ material: m, open, bundled = false }: {
+type ReaderProps = { material: Material; open: (m: Material) => void; bundled?: boolean };
+export default function Reader(props: ReaderProps) {
+  return props.material.clips?.length ? (
+    <Gallery key={props.material.id} {...props} />
+  ) : (
+    <Lesson {...props} />
+  );
+}
+function Gallery(props: ReaderProps) {
+  const m = props.material;
+  const clips = m.clips!;
+  const progress = useProfile().lessons;
+  const key = (video: string) => m.id + ':' + video;
+  const [index, select] = useState(() => {
+    const ids = clips.map((c) => progress[key(c.video)]?.updatedAt || '');
+    return ids.indexOf([...ids].sort().reverse()[0]);
+  });
+  const { video, label } = clips[index];
+  const [auto, allow] = useState(true);
+  const url = 'https://www.youtube.com/watch?v=' + video;
+  return (
+    <>
+      <p>
+        {clips.filter((c) => progress[key(c.video)]?.done).length} из {clips.length} пройдено ·{' '}
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          Открыть видео ↗
+        </a>
+      </p>
+      <select
+        aria-label="Лекции курса"
+        style={{ width: '100%' }}
+        value={index}
+        onChange={(e) => select(Number(e.target.value))}
+      >
+        {clips.map((c, i) => (
+          <option value={i} key={c.video}>
+            {progress[key(c.video)]?.done ? '✓ ' : ''}
+            {c.label}
+          </option>
+        ))}
+      </select>
+      <div className="study-tools">
+        <button className="chip" disabled={!index} onClick={() => select(index - 1)}>
+          Назад
+        </button>
+        <button className="chip" disabled={index === clips.length - 1} onClick={() => select(index + 1)}>
+          Дальше
+        </button>
+        <label>
+          <input type="checkbox" checked={auto} onChange={(e) => allow(e.target.checked)} /> Автопереход
+        </label>
+      </div>
+      <Lesson
+        key={video}
+        {...props}
+        material={{ ...m, id: key(video), url, title: label, download: false, clips: undefined }}
+        advance={() => {
+          if (auto && index + 1 < clips.length) select(index + 1);
+        }}
+      />
+    </>
+  );
+}
+function Lesson({
+  material: m,
+  open,
+  bundled = false,
+  advance,
+}: {
+  advance?: () => void;
   material: Material;
   open: (m: Material) => void;
   bundled?: boolean;
@@ -178,6 +259,7 @@ export default function Reader({ material: m, open, bundled = false }: {
   const [auto, setAuto] = useState(true);
   function finish() {
     recordLesson(m.id, { done: true });
+    advance?.();
     if (next && auto) open(next);
   }
   const marks = lesson?.marks ?? [];
@@ -226,7 +308,7 @@ export default function Reader({ material: m, open, bundled = false }: {
           ) : media.kind === 'mp4' ? (
             <Video id={m.id} url={src} finish={finish} />
           ) : (
-            <Embed media={media} id={m.id} />
+            <Embed key={m.id} media={media} id={m.id} finish={finish} />
           ))}
       </div>
       <div className="study-tools">
@@ -237,7 +319,9 @@ export default function Reader({ material: m, open, bundled = false }: {
         )}
         <small>
           {offline || bundled ? 'Доступно офлайн' : 'Нужна сеть'} ·{' '}
-          {media.kind === 'pdf' ? 'Стр. ' + (lesson?.position || 1) : Math.floor(lesson?.position ?? 0) + ' с'}
+          {media.kind === 'pdf'
+            ? 'Стр. ' + (lesson?.position || 1)
+            : Math.floor(lesson?.position ?? 0) + ' с'}
         </small>
       </div>
       {message && <p role="alert">{message}</p>}
@@ -278,7 +362,11 @@ export default function Reader({ material: m, open, bundled = false }: {
         </button>
       </div>
       {related && (
-        <Tutor topic={m.title} body={related.formula + ' · ' + related.question} solution={related.solution} />
+        <Tutor
+          topic={m.title}
+          body={related.formula + ' · ' + related.question}
+          solution={related.solution}
+        />
       )}
       <textarea
         className="note-area"
@@ -300,8 +388,8 @@ export default function Reader({ material: m, open, bundled = false }: {
           ))}
           {next && (
             <label>
-              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Следующий урок
-              автоматически
+              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Следующий
+              урок автоматически
             </label>
           )}
         </div>

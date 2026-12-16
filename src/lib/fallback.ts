@@ -1,3 +1,4 @@
+import { semanticSearch } from './vectors';
 import { gpuReply } from './models';
 import { applyFilters, queryGroups } from './search';
 import type { AiSettings, FormatId, GradeId, LevelId, Material, StudyPlan, SubjectId } from '../types';
@@ -130,7 +131,8 @@ export async function callChat(
 
   if (settings.baseUrl === 'webgpu:local') return gpuReply(messages);
   const endpoint = new URL(settings.baseUrl);
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname) && endpoint.protocol === 'http:';
+  const local =
+    ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname) && endpoint.protocol === 'http:';
   if (
     (endpoint.protocol !== 'https:' && !local) ||
     endpoint.username ||
@@ -234,6 +236,10 @@ export async function askAi(
     }
     choices = [...scores.keys()].sort((a, b) => scores.get(b)! - scores.get(a)!);
   }
+  if (settings.enabled && settings.baseUrl === 'http://127.0.0.1:11434/v1') {
+    const semantic = await semanticSearch(query, filtered).catch(() => []);
+    if (semantic.length) choices = [...new Set([...choices.slice(0, 3), ...semantic, ...choices])];
+  }
   const rows = choices
     .slice(0, 16)
     .map((m) => ({ id: m.id, url: m.url, title: m.title, why: 'Из каталога · ' + m.org }));
@@ -265,7 +271,8 @@ export async function askAi(
         const selected = [...new Set(ids)]
           .map((id) => rows.find((r) => r.id === id))
           .filter((r): r is AiPick => !!r);
-        if (selected.length) return selected.slice(0, 6).map((r) => ({ ...r, why: 'Подбор модели · OlympRadar' }));
+        if (selected.length)
+          return selected.slice(0, 6).map((r) => ({ ...r, why: 'Подбор модели · OlympRadar' }));
       }
     } catch {
       /* Keep the offline ranking when the endpoint fails. */
@@ -325,7 +332,9 @@ export async function askPlan(
   return {
     ...base,
     title:
-      typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim().slice(0, 120) : base.title,
+      typeof parsed.title === 'string' && parsed.title.trim()
+        ? parsed.title.trim().slice(0, 120)
+        : base.title,
     summary:
       typeof parsed.summary === 'string' && parsed.summary.trim()
         ? parsed.summary.trim().slice(0, 400)

@@ -140,7 +140,8 @@ internal sealed partial class Desk : Window
             if(filter=="Олимпиады"&&!m["formats"]!.AsArray().Any(f=>f!.ToString()=="olympiads"))return false;
             return Match(m,q);
         }).OrderByDescending(m=>filter=="Недавние"?profile["visits"]?[m["id"]!.ToString()]?.ToString() : m["download"]?.ToString()).ToList();
-        stats.Text=$"{filter}   ·   {visible.Count} из {items.Count}";
+        int CountFormat(string name)=>items.Values.Count(m=>m["formats"] is JsonArray list && list.Any(v=>v?.ToString()==name));
+        stats.Text=$"{filter}   ·   {visible.Count} из {items.Count}\nКурсы {CountFormat("courses")}   ·   Олимпиады {CountFormat("olympiads")}";
         results.Items.Clear();
         foreach(var m in visible.Take(55)){
             var stack=new StackPanel{Margin=new(5,9,5,9),MaxWidth=218};

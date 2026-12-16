@@ -35,7 +35,15 @@ const AI_EXAMPLES = [
   'олимпиады по экономике для 10 класса',
 ];
 
-export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTrack, track, ai, onSetAi }: Props) {
+export function HomePage({
+  onNavigate,
+  onOpenCatalog,
+  onOpenMaterial,
+  onToggleTrack,
+  track,
+  ai,
+  onSetAi,
+}: Props) {
   const [query, setQuery] = useState('');
   const [aiQuery, setAiQuery] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
@@ -127,6 +135,14 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
             </p>
             <dl className="base-stats">
               <div>
+                <dt>Курсы</dt>
+                <dd>{CATALOG.filter((m) => m.formats.includes('courses')).length}</dd>
+              </div>
+              <div>
+                <dt>Олимпиады</dt>
+                <dd>{CATALOG.filter((m) => m.formats.includes('olympiads')).length}</dd>
+              </div>
+              <div>
                 <dt>Предметы</dt>
                 <dd>{Object.keys(SUBJECT_COUNTS).length}</dd>
               </div>
@@ -157,8 +173,8 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <div className="ai-home">
           <p>
-            Ищем в каталоге на устройстве. По желанию подключите внешнюю модель для сортировки результатов. Она
-            получит запрос и названия подходящих материалов.
+            Ищем в каталоге на устройстве. По желанию подключите внешнюю модель для сортировки результатов.
+            Она получит запрос и названия подходящих материалов.
           </p>
           <form
             className="ai-search-form"
@@ -232,7 +248,11 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
             </div>
           )}
           {aiReady && !showAiSettings && (
-            <button type="button" className="btn-link ai-settings-toggle" onClick={() => setShowAiSettings(true)}>
+            <button
+              type="button"
+              className="btn-link ai-settings-toggle"
+              onClick={() => setShowAiSettings(true)}
+            >
               Изменить настройки модели
             </button>
           )}
@@ -359,15 +379,16 @@ export function HomePage({ onNavigate, onOpenCatalog, onOpenMaterial, onToggleTr
         </div>
         <ul className="principle-list">
           <li className="principle">
-            <b>Указаны источники.</b> Каждая карточка ведёт на официальный сайт: olimpiada.ru, Сириус,
-            МЦНМО, ВШЭ, МФТИ, AoPS, USACO Guide и другие.
+            <b>Указаны источники.</b> Каждая карточка ведёт на официальный сайт: olimpiada.ru, Сириус, МЦНМО,
+            ВШЭ, МФТИ, AoPS, USACO Guide и другие.
           </li>
           <li className="principle">
-            <b>Доступ без сети.</b> Шрифты и интерфейс сохраняются в браузере. Внешним платформам может потребоваться интернет или VPN.
+            <b>Доступ без сети.</b> Шрифты и интерфейс сохраняются в браузере. Внешним платформам может
+            потребоваться интернет или VPN.
           </li>
           <li className="principle">
-            <b>Личные данные остаются у вас.</b> «Мой трек» и заметки хранятся в localStorage устройства, экспорт в
-            один клик в JSON.
+            <b>Личные данные остаются у вас.</b> «Мой трек» и заметки хранятся в localStorage устройства,
+            экспорт в один клик в JSON.
           </li>
         </ul>
       </section>

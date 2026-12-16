@@ -25,7 +25,15 @@ jobs:
         run: |
           url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/catalog-data/catalog-live.json"
           if curl -fsSL --max-time 25 "$url" -o /tmp/feed.json && node -e "if (!require('/tmp/feed.json').items?.length) process.exit(1)"; then
-            cp /tmp/feed.json public/data/catalog-live.json
+            node --input-type=module <<'JS'
+            import fs from 'node:fs';
+            const path='public/data/catalog-live.json';
+            const feed=JSON.parse(fs.readFileSync('/tmp/feed.json'));
+            const local=JSON.parse(fs.readFileSync(path));
+            const ids=new Set(feed.items.map(m=>m.id));
+            feed.items.push(...local.items.filter(m=>m.clips&&!ids.has(m.id)));
+            fs.writeFileSync(path,JSON.stringify(feed));
+            JS
           elif git ls-remote --exit-code origin refs/heads/catalog-data; then
             echo "Previous feed unavailable, preserving it"; exit 1
           fi

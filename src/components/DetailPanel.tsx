@@ -4,7 +4,8 @@ import { useProfile } from '../lib/profile';
 const SidePractice = lazy(() => import('./Practice'));
 import archiveYears from '../data/archive-years.json';
 import { lazy, Suspense } from 'react';
-import { resource } from '../lib/media';
+import { CoursePreview } from './CoursePreview';
+import { previewUrl, resource } from '../lib/media';
 import { ACCESS_BY_ID } from '../data/taxonomy';
 const Reader = lazy(() => import('./Reader'));
 import { ArrowUpRight, Check, Copy, X } from 'lucide-react';
@@ -100,7 +101,7 @@ export function DetailPanel({
     <>
       <div className={`overlay${closing ? ' is-closing' : ''}`} onClick={close} aria-hidden="true" />
       <aside
-        className={`drawer${resource(material.url) ? ' is-reader' : ''}${closing ? ' is-closing' : ''}`}
+        className={`drawer${material.clips || resource(material.url) || previewUrl(material.url) ? ' is-reader' : ''}${closing ? ' is-closing' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="material-title"
@@ -108,7 +109,13 @@ export function DetailPanel({
       >
         <div className="drawer-head">
           <span className="badge accent">{FORMAT_BY_ID[material.formats[0]]?.short}</span>
-          <button ref={closeRef} type="button" className="icon-btn" onClick={close} aria-label="Закрыть карточку">
+          <button
+            ref={closeRef}
+            type="button"
+            className="icon-btn"
+            onClick={close}
+            aria-label="Закрыть карточку"
+          >
             <X size={18} />
           </button>
         </div>
@@ -122,7 +129,8 @@ export function DetailPanel({
             </a>
           </p>
 
-          {resource(material.url) && (
+          <CoursePreview key={material.url} url={material.url} />
+          {(material.clips || resource(material.url)) && (
             <Suspense fallback="Открываем урок…">
               <div className={prefs.split ? 'lesson-split' : ''}>
                 <Reader material={material} open={onLesson} />
@@ -175,8 +183,8 @@ export function DetailPanel({
                 {material.rating && (
                   <p>
                     Оценка {material.rating} из 10 взята из каталога. При сортировке она даёт{' '}
-                    {Math.round(material.rating * 30) / 10} балла. Учитываются также популярность, выбор редакции и
-                    статус олимпиады.
+                    {Math.round(material.rating * 30) / 10} балла. Учитываются также популярность, выбор
+                    редакции и статус олимпиады.
                   </p>
                 )}
                 <a
@@ -221,10 +229,19 @@ export function DetailPanel({
               <div className="detail-section">
                 <h3>Добавить к подготовке</h3>
                 <div className="drawer-actions" style={{ marginTop: 0 }}>
-                  <button type="button" className="btn btn-primary" onClick={() => onToggleTrack(material.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => onToggleTrack(material.id)}
+                  >
                     {trackItem ? 'В треке' : 'Добавить в трек'}
                   </button>
-                  <a className="btn btn-secondary" href={material.url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className="btn btn-secondary"
+                    href={material.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     На сайт <ArrowUpRight size={16} />
                   </a>
                 </div>

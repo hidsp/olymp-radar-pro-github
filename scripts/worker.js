@@ -22,6 +22,19 @@ self.addEventListener('fetch', (event) => {
     u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== self.location.origin || req.headers.has('authorization')) return;
   const path = u.pathname === '/' ? '/index.html' : u.pathname;
+  if (/^\/assets\/optional-llm-[a-zA-Z0-9_-]+\.js$/.test(path) && !u.search) {
+    event.respondWith((async()=>{
+      const cache=await caches.open(nameOfCache);
+      const old=await cache.match(path);
+      if(old)return old;
+      const response=await fetch(req);
+      if(response.ok && response.headers.get('Content-Type')?.includes('javascript')){
+        await cache.put(path,response.clone()).catch(()=>{});
+      }
+      return response;
+    })());
+    return;
+  }
   if (!assets.includes(path)) return;
   event.respondWith(caches.open(nameOfCache).then(async (cache) => (await cache.match(path)) || fetch(req)));
 });

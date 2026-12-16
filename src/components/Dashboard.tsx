@@ -1,36 +1,11 @@
 import { Exchange } from './Exchange';
-import { useState, lazy, Suspense, useEffect } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { BY_ID } from '../data/catalog';
 import { SUBJECTS } from '../data/taxonomy';
-import { patch, snapshot, useProfile } from '../lib/profile';
+import { patch, useProfile } from '../lib/profile';
 import { day, plus } from '../lib/schedule';
 import { Share, addList } from './Share';
 const Practice = lazy(() => import('./Practice'));
-export function useClock(engaged: boolean) {
-  useEffect(() => {
-    if (!engaged) return;
-    let active = Date.now();
-    const touch = () => {
-      active = Date.now();
-    };
-    const events = ['pointerdown', 'keydown', 'scroll', 'visibilitychange'];
-    for (const event of events) document.addEventListener(event, touch);
-    const timer = setInterval(() => {
-      if (
-        document.hidden ||
-        !document.hasFocus() ||
-        (Date.now() - active > 180000 && (document.querySelector('video')?.paused ?? true))
-      )
-        return;
-      const { minutes } = snapshot();
-      patch({ minutes: { ...minutes, [day()]: (minutes[day()] ?? 0) + 1 } });
-    }, 60000);
-    return () => {
-      clearInterval(timer);
-      for (const event of events) document.removeEventListener(event, touch);
-    };
-  }, [engaged]);
-}
 export function Dashboard({ open }: { open: (id: string) => void }) {
   const { groups, visits, track, minutes, prefs } = useProfile();
   const ordered = Object.keys(visits)

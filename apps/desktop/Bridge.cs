@@ -51,6 +51,23 @@ internal sealed partial class Desk
         var body=msg["data"];
         Program.Trace(kind);
         switch(kind){
+            case "catalog":{
+                if(body is not JsonArray rows || rows.Count<250 || rows.Count>5000)break;
+                var incoming=new Dictionary<string,JsonObject>();
+                foreach(var fixedRow in items.Where(x=>!Secure(x.Value["url"]!.ToString())))incoming[fixedRow.Key]=fixedRow.Value;
+                foreach(var entry in rows.OfType<JsonObject>()){
+                    string key=entry["id"]?.ToString()??"";
+                    if(key.Length is 0 or >80 || incoming.ContainsKey(key) || !Secure(entry["url"]?.ToString()??"") ||
+                       entry["formats"] is not JsonArray || entry["grades"] is not JsonArray || entry["title"]==null || !labels.ContainsKey(entry["subject"]?.ToString()??"")) continue;
+                    if(items.TryGetValue(key,out var existing)&&existing["url"]?.ToString()==entry["url"]?.ToString()&&existing["download"]?.GetValue<bool>()==true)incoming[key]=existing;
+                    else incoming[key]=entry.DeepClone().AsObject();
+                }
+                if(incoming.Count<300)break;
+                items.Clear();
+                foreach(var pair in incoming)items.Add(pair.Key,pair.Value);
+                Refresh();
+                break;
+            }
             case "ready":
                 JsonNode? initial=File.Exists(Program.ProfileFile)?JsonNode.Parse(File.ReadAllText(Program.ProfileFile)):null;
                 Post(new {kind="init",data=initial});break;
@@ -149,7 +166,7 @@ internal sealed partial class Desk
         reply.Text="Поиск модели…";
         try{
             var tags=await http.GetFromJsonAsync<JsonObject>("http://127.0.0.1:11434/api/tags");
-            var model=tags!["models"]!.AsArray().Where(a=>!a!["name"]!.ToString().Contains("embed")).OrderBy(a=>a!["size"]!.GetValue<long>()).First()!["name"]!.ToString();
+            var model=tags!["models"]!.AsArray().Where(a=>!System.Text.RegularExpressions.Regex.IsMatch(a!["name"]!.ToString(),"embed|rerank|bge-m3|multilingual-e5",System.Text.RegularExpressions.RegexOptions.IgnoreCase)).OrderBy(a=>a!["size"]!.GetValue<long>()).First()!["name"]!.ToString();
             reply.Text=model+" · Генерация…";
             using var res=await http.PostAsJsonAsync("http://127.0.0.1:11434/api/generate",new {model,stream=false,prompt="Объясни по-русски. Урок: "+context+"\n"+question});
             res.EnsureSuccessStatusCode();
